@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
@@ -8,9 +8,8 @@ import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { DataList } from "@/blocks";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Separator } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Plus, X, Clock, Trash, AlertCircle, CheckCircle } = Icons;
 
 const MAX_BOOKS_PER_SHELF = 50;
@@ -21,7 +20,13 @@ const INITIAL_SHELVES = [
   { id: "shf_8821", name: "Noir on the nightstand", books: 7, read: 3, created: "9 Dec 2026" },
   { id: "shf_8714", name: "Reread in winter", books: 12, read: 12, created: "4 Dec 2026" },
   { id: "shf_8690", name: "Borrowed from Dad", books: 4, read: 1, created: "28 Nov 2026" },
-  { id: "shf_8655", name: "Cookbooks I actually cook from", books: 9, read: 2, created: "21 Nov 2026" },
+  {
+    id: "shf_8655",
+    name: "Cookbooks I actually cook from",
+    books: 9,
+    read: 2,
+    created: "21 Nov 2026",
+  },
   { id: "shf_8602", name: "Translated fiction", books: 23, read: 14, created: "9 Nov 2026" },
   { id: "shf_8540", name: "Read aloud with Mira", books: 50, read: 31, created: "30 Oct 2026" },
   { id: "shf_8498", name: "Half finished, no shame", books: 6, read: 0, created: "17 Oct 2026" },
@@ -34,7 +39,8 @@ const BG = brand.backgroundColor;
 const SURFACE = `color-mix(in srgb, white 72%, ${BG})`;
 const SURFACE_SOFT = `color-mix(in srgb, white 46%, ${BG})`;
 const LINE = `color-mix(in srgb, ${FG} 13%, transparent)`;
-const GLASS = "rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset";
+const GLASS =
+  "rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset";
 const EASE = "cubic-bezier(0.2, 0.75, 0.2, 1)";
 
 const CSS = `
@@ -83,7 +89,7 @@ export default function Screen() {
     if (!v) return "A name is required.";
     if (v.length > 100) return "A name can be at most 100 characters. Yours is " + v.length + ".";
     const taken = shelves.some(
-      (s) => s.id !== exceptId && s.name.trim().toLowerCase() === v.toLowerCase()
+      (s) => s.id !== exceptId && s.name.trim().toLowerCase() === v.toLowerCase(),
     );
     if (taken) return "That name is taken. One of your shelves already uses it.";
     return "";
@@ -106,7 +112,10 @@ export default function Screen() {
     setShelves([fresh, ...shelves]);
     setCreateError("");
     setName("");
-    setNotice({ tone: "ok", text: "Shelf “" + fresh.name + "” created. It is empty until you add a book." });
+    setNotice({
+      tone: "ok",
+      text: "Shelf “" + fresh.name + "” created. It is empty until you add a book.",
+    });
   };
 
   const handleRename = (event) => {
@@ -158,14 +167,16 @@ export default function Screen() {
   const items = shelves.map((s) => ({
     id: s.id,
     title: s.name,
-    subtitle: s.books === 0 ? "No books yet" : s.read + " read, " + (s.books - s.read) + " not read",
+    subtitle:
+      s.books === 0 ? "No books yet" : s.read + " read, " + (s.books - s.read) + " not read",
     meta: "Created " + s.created,
     badge:
       s.books >= MAX_BOOKS_PER_SHELF
         ? "Full, " + s.books + " of " + MAX_BOOKS_PER_SHELF
         : s.books + (s.books === 1 ? " book" : " books"),
   }));
-  const resolvedState = listState !== "ready" ? listState : shelves.length === 0 ? "empty" : "ready";
+  const resolvedState =
+    listState !== "ready" ? listState : shelves.length === 0 ? "empty" : "ready";
 
   const pill = {
     borderRadius: 99,
@@ -201,7 +212,10 @@ export default function Screen() {
             <h1 className="font-semibold tracking-tight" style={{ fontSize: 36, lineHeight: 1.1 }}>
               My shelves
             </h1>
-            <p className="mt-[7px]" style={{ fontSize: 15, color: MUTED, fontVariantNumeric: "tabular-nums" }}>
+            <p
+              className="mt-[7px]"
+              style={{ fontSize: 15, color: MUTED, fontVariantNumeric: "tabular-nums" }}
+            >
               {shelves.length} shelves, {totalBooks} books. Private to {ACCOUNT_EMAIL}.
             </p>
           </div>
@@ -224,10 +238,7 @@ export default function Screen() {
             <Label htmlFor="shelf-name" style={{ fontSize: 15, color: MUTED }}>
               Shelf name
             </Label>
-            <div
-              className="bre-bar mt-[7px] flex items-center gap-[7px] p-[7px]"
-              style={pill}
-            >
+            <div className="bre-bar mt-[7px] flex items-center gap-[7px] p-[7px]" style={pill}>
               <Input
                 id="shelf-name"
                 value={name}
@@ -249,12 +260,20 @@ export default function Screen() {
               >
                 {name.trim().length}/100
               </span>
-              <Button type="submit" className="h-[44px] shrink-0 px-[21px] font-medium" style={darkButton}>
+              <Button
+                type="submit"
+                className="h-[44px] shrink-0 px-[21px] font-medium"
+                style={darkButton}
+              >
                 <Plus className="mr-[7px] inline h-4 w-4 align-[-2px]" aria-hidden="true" />
                 Create shelf
               </Button>
             </div>
-            <p id="shelf-name-help" className="mt-[7px] px-[16px]" style={{ fontSize: 15, color: MUTED }}>
+            <p
+              id="shelf-name-help"
+              className="mt-[7px] px-[16px]"
+              style={{ fontSize: 15, color: MUTED }}
+            >
               Up to 100 characters. Each of your shelves needs its own name.
             </p>
             {createError ? (
@@ -276,7 +295,11 @@ export default function Screen() {
             className="bre-rise mt-[21px] flex items-start gap-[12px] p-[16px]"
             style={{ borderRadius: 10, border: "1px solid " + LINE, backgroundColor: SURFACE }}
           >
-            <CheckCircle className="mt-[2px] h-5 w-5 shrink-0" aria-hidden="true" style={{ color: FG }} />
+            <CheckCircle
+              className="mt-[2px] h-5 w-5 shrink-0"
+              aria-hidden="true"
+              style={{ color: FG }}
+            />
             <p className="flex-1" style={{ fontSize: 15 }}>
               {notice.text}
             </p>
@@ -295,7 +318,12 @@ export default function Screen() {
         {panel && target ? (
           <section
             className="bre-rise mt-[21px] p-[21px]"
-            style={{ borderRadius: 10, border: "1px solid " + LINE, backgroundColor: SURFACE, boxShadow: GLASS }}
+            style={{
+              borderRadius: 10,
+              border: "1px solid " + LINE,
+              backgroundColor: SURFACE,
+              boxShadow: GLASS,
+            }}
             onKeyDown={onPanelKeyDown}
             aria-labelledby="panel-heading"
           >
@@ -304,7 +332,11 @@ export default function Screen() {
                 <h2 id="panel-heading" className="font-semibold" style={{ fontSize: 16 }}>
                   Rename “{target.name}”
                 </h2>
-                <Label htmlFor="rename-input" className="mt-[12px] block" style={{ fontSize: 15, color: MUTED }}>
+                <Label
+                  htmlFor="rename-input"
+                  className="mt-[12px] block"
+                  style={{ fontSize: 15, color: MUTED }}
+                >
                   New name
                 </Label>
                 <Input
@@ -330,7 +362,11 @@ export default function Screen() {
                   </p>
                 ) : null}
                 <div className="mt-[16px] flex flex-wrap gap-[7px]">
-                  <Button type="submit" className="h-[44px] px-[21px] font-medium" style={darkButton}>
+                  <Button
+                    type="submit"
+                    className="h-[44px] px-[21px] font-medium"
+                    style={darkButton}
+                  >
                     Save name
                   </Button>
                   <Button
@@ -435,8 +471,8 @@ export default function Screen() {
           </div>
           <p className="mt-[16px]" style={{ fontSize: 15, color: MUTED }}>
             book react express keeps every shelf to one account, yours. A shelf holds up to{" "}
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>{MAX_BOOKS_PER_SHELF}</span> books. We send no
-            email and charge nothing, so there is no reset link and no bill.
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{MAX_BOOKS_PER_SHELF}</span> books.
+            We send no email and charge nothing, so there is no reset link and no bill.
           </p>
         </footer>
       </div>

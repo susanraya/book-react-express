@@ -8,9 +8,8 @@ import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { DataForm } from "@/blocks";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Switch, Badge, Separator, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Plus, Search, Check, X, Trash, Filter, ArrowLeft, AlertCircle, CheckCircle } = Icons;
 
 const MAX_BOOKS_PER_SHELF = 50;
@@ -21,14 +20,62 @@ const OLDER = { count: 41, read: 23 };
 const SHELF = { id: "shf_2f8a", name: "Translated fiction", created_at: "14 March 2026" };
 
 const INITIAL_BOOKS = [
-  { id: "bk_91", title: "The Employees", author: "Olga Ravn", is_read: false, created_at: "11 Dec 2026" },
-  { id: "bk_88", title: "Kairos", author: "Jenny Erpenbeck", is_read: true, created_at: "9 Dec 2026" },
-  { id: "bk_85", title: "Flights", author: "Olga Tokarczuk", is_read: false, created_at: "7 Dec 2026" },
-  { id: "bk_80", title: "The Vegetarian", author: "Han Kang", is_read: true, created_at: "5 Dec 2026" },
-  { id: "bk_77", title: "Hurricane Season", author: "Fernanda Melchor", is_read: false, created_at: "2 Dec 2026" },
-  { id: "bk_71", title: "Convenience Store Woman", author: "Sayaka Murata", is_read: true, created_at: "28 Nov 2026" },
-  { id: "bk_66", title: "The Books of Jacob", author: "Olga Tokarczuk", is_read: false, created_at: "24 Nov 2026" },
-  { id: "bk_60", title: "Tomb of Sand", author: "Geetanjali Shree", is_read: true, created_at: "20 Nov 2026" },
+  {
+    id: "bk_91",
+    title: "The Employees",
+    author: "Olga Ravn",
+    is_read: false,
+    created_at: "11 Dec 2026",
+  },
+  {
+    id: "bk_88",
+    title: "Kairos",
+    author: "Jenny Erpenbeck",
+    is_read: true,
+    created_at: "9 Dec 2026",
+  },
+  {
+    id: "bk_85",
+    title: "Flights",
+    author: "Olga Tokarczuk",
+    is_read: false,
+    created_at: "7 Dec 2026",
+  },
+  {
+    id: "bk_80",
+    title: "The Vegetarian",
+    author: "Han Kang",
+    is_read: true,
+    created_at: "5 Dec 2026",
+  },
+  {
+    id: "bk_77",
+    title: "Hurricane Season",
+    author: "Fernanda Melchor",
+    is_read: false,
+    created_at: "2 Dec 2026",
+  },
+  {
+    id: "bk_71",
+    title: "Convenience Store Woman",
+    author: "Sayaka Murata",
+    is_read: true,
+    created_at: "28 Nov 2026",
+  },
+  {
+    id: "bk_66",
+    title: "The Books of Jacob",
+    author: "Olga Tokarczuk",
+    is_read: false,
+    created_at: "24 Nov 2026",
+  },
+  {
+    id: "bk_60",
+    title: "Tomb of Sand",
+    author: "Geetanjali Shree",
+    is_read: true,
+    created_at: "20 Nov 2026",
+  },
 ];
 
 const FG = brand.primaryColor;
@@ -79,10 +126,7 @@ export default function Screen() {
     const author = (values.author || "").trim();
     if (!title || !author || isFull) return;
     const id = "bk_" + Math.random().toString(36).slice(2, 7);
-    setBooks((prev) => [
-      { id, title, author, is_read: false, created_at: "Just now" },
-      ...prev,
-    ]);
+    setBooks((prev) => [{ id, title, author, is_read: false, created_at: "Just now" }, ...prev]);
     setFreshId(id);
     setQuery("");
     setFilter("all");
@@ -215,7 +259,11 @@ export default function Screen() {
             <p className="mt-3 text-[13px]" style={{ color: MUTED }}>
               {isFull
                 ? "This shelf is full. Remove a book to make room for another."
-                : MAX_BOOKS_PER_SHELF - total + " place" + (MAX_BOOKS_PER_SHELF - total === 1 ? "" : "s") + " left on this shelf."}
+                : MAX_BOOKS_PER_SHELF -
+                  total +
+                  " place" +
+                  (MAX_BOOKS_PER_SHELF - total === 1 ? "" : "s") +
+                  " left on this shelf."}
             </p>
           </div>
         </section>
@@ -268,7 +316,12 @@ export default function Screen() {
                   <DataForm
                     fields={[
                       { key: "title", label: "Title", required: true, placeholder: "The Years" },
-                      { key: "author", label: "Author", required: true, placeholder: "Annie Ernaux" },
+                      {
+                        key: "author",
+                        label: "Author",
+                        required: true,
+                        placeholder: "Annie Ernaux",
+                      },
                     ]}
                     submitLabel="Add to shelf"
                     successMessage="Added to this shelf."
@@ -324,8 +377,14 @@ export default function Screen() {
           <ul className="mt-4 space-y-2" aria-label="Loading the books on this shelf">
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className="animate-pulse px-7 py-6" style={pillStyle}>
-                <div className="h-[15px] w-1/3" style={{ backgroundColor: "rgba(23,23,23,0.10)", borderRadius: 99 }} />
-                <div className="mt-3 h-[13px] w-1/5" style={{ backgroundColor: "rgba(23,23,23,0.07)", borderRadius: 99 }} />
+                <div
+                  className="h-[15px] w-1/3"
+                  style={{ backgroundColor: "rgba(23,23,23,0.10)", borderRadius: 99 }}
+                />
+                <div
+                  className="mt-3 h-[13px] w-1/5"
+                  style={{ backgroundColor: "rgba(23,23,23,0.07)", borderRadius: 99 }}
+                />
               </li>
             ))}
           </ul>
@@ -353,7 +412,9 @@ export default function Screen() {
           <div className="mt-4 px-7 py-8" style={panelStyle}>
             <Empty
               title="No books on this shelf yet"
-              description={"Add the first book with its title and author and it will sit here, newest first."}
+              description={
+                "Add the first book with its title and author and it will sit here, newest first."
+              }
               action={
                 <Button
                   onClick={() => setPanelOpen(true)}
@@ -416,7 +477,12 @@ export default function Screen() {
                     style={
                       b.is_read
                         ? { backgroundColor: FG, color: BG, borderRadius: 99 }
-                        : { backgroundColor: "transparent", color: MUTED, border: "1px solid " + LINE, borderRadius: 99 }
+                        : {
+                            backgroundColor: "transparent",
+                            color: MUTED,
+                            border: "1px solid " + LINE,
+                            borderRadius: 99,
+                          }
                     }
                   >
                     {b.is_read ? <Check size={13} aria-hidden="true" /> : null}
@@ -428,9 +494,7 @@ export default function Screen() {
                     <span className="sr-only">{b.title}</span>
                     <Switch
                       checked={b.is_read}
-                      onChange={(e) =>
-                        setRead(b, e && e.target ? e.target.checked : !b.is_read)
-                      }
+                      onChange={(e) => setRead(b, e && e.target ? e.target.checked : !b.is_read)}
                     />
                   </label>
 
@@ -450,7 +514,11 @@ export default function Screen() {
                     role="group"
                     aria-label={"Confirm deleting " + b.title}
                     className="bre-panel mt-4 flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                    style={{ backgroundColor: GLASS_SOFT, border: "1px solid " + LINE, borderRadius: 50 }}
+                    style={{
+                      backgroundColor: GLASS_SOFT,
+                      border: "1px solid " + LINE,
+                      borderRadius: 50,
+                    }}
                   >
                     <p className="text-[15px]">
                       Delete {b.title} from this shelf? It cannot be brought back.
@@ -486,9 +554,16 @@ export default function Screen() {
               <Separator className="opacity-0" />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <p className="text-[13px]" style={{ color: MUTED, fontVariantNumeric: "tabular-nums" }}>
+              <p
+                className="text-[13px]"
+                style={{ color: MUTED, fontVariantNumeric: "tabular-nums" }}
+              >
                 {visible.length === books.length
-                  ? "Showing the " + books.length + " newest. " + OLDER.count + " older books are also on this shelf."
+                  ? "Showing the " +
+                    books.length +
+                    " newest. " +
+                    OLDER.count +
+                    " older books are also on this shelf."
                   : visible.length + " of " + books.length + " shown."}
               </p>
               <Button

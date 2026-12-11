@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import SignIn from "@/screens/SignIn";
+import SignUp from "@/screens/SignUp";
 import Shelves from "@/screens/Shelves";
 import ShelfDetail from "@/screens/ShelfDetail";
 
@@ -48,6 +49,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/sign-up" element={<SignUp />} />
       <Route element={<Shell />}>
         <Route path="/shelves" element={<Shelves />} />
         <Route path="/shelf-detail" element={<ShelfDetail />} />

@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Card, CardContent, Input, Label, Tabs } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check, X, AlertCircle, CheckCircle } = Icons;
 
 // Spine - Sign in / Create account. The only view a signed-out visitor can reach.
@@ -176,7 +175,11 @@ export default function Screen() {
 
       <main className="mx-auto w-full max-w-[460px] px-5 pb-12" style={{ paddingTop: 36 }}>
         {/* Signature motif: a shelf of spines */}
-        <div className="flex items-end justify-center gap-[7px]" aria-hidden="true" style={{ height: 52 }}>
+        <div
+          className="flex items-end justify-center gap-[7px]"
+          aria-hidden="true"
+          style={{ height: 52 }}
+        >
           {SPINES.map((s, i) => (
             <span
               key={i}
@@ -193,12 +196,26 @@ export default function Screen() {
             />
           ))}
         </div>
-        <div style={{ height: 1, background: "rgba(23,23,23,0.22)", marginTop: 7, marginBottom: 21 }} />
+        <div
+          style={{ height: 1, background: "rgba(23,23,23,0.22)", marginTop: 7, marginBottom: 21 }}
+        />
 
-        <h1 className="text-center" style={{ fontFamily: brand.fontHeading, fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+        <h1
+          className="text-center"
+          style={{
+            fontFamily: brand.fontHeading,
+            fontSize: 30,
+            fontWeight: 600,
+            letterSpacing: "-0.02em",
+            lineHeight: 1.2,
+          }}
+        >
           {signingIn ? "Sign in to your shelves" : "Start your first shelf"}
         </h1>
-        <p className="mx-auto mt-3 max-w-[38ch] text-center" style={{ fontSize: 15, color: muted, lineHeight: 1.55 }}>
+        <p
+          className="mx-auto mt-3 max-w-[38ch] text-center"
+          style={{ fontSize: 15, color: muted, lineHeight: 1.55 }}
+        >
           {signingIn
             ? "Your shelves and books are yours alone. Nobody else can open them."
             : "An email and a password is all it takes. No verification link to wait for."}
@@ -209,7 +226,11 @@ export default function Screen() {
             className="sp-rise mt-5 flex items-start gap-3"
             style={{ ...glass, borderRadius: 24, padding: 16 }}
           >
-            <AlertCircle size={18} style={{ color: fg, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+            <AlertCircle
+              size={18}
+              style={{ color: fg, flexShrink: 0, marginTop: 1 }}
+              aria-hidden="true"
+            />
             <p style={{ fontSize: 15, lineHeight: 1.5, color: fg }}>
               That page is behind sign-in. Sign in and we will take you to your shelves.
             </p>
@@ -260,7 +281,11 @@ export default function Screen() {
                       border: "1px solid rgba(23,23,23,0.18)",
                     }}
                   >
-                    <AlertCircle size={18} style={{ color: fg, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+                    <AlertCircle
+                      size={18}
+                      style={{ color: fg, flexShrink: 0, marginTop: 1 }}
+                      aria-hidden="true"
+                    />
                     <p style={{ fontSize: 15, lineHeight: 1.5 }}>{formError}</p>
                   </div>
                 )}
@@ -282,8 +307,17 @@ export default function Screen() {
                     style={fieldStyle(!!errors.email)}
                   />
                   {errors.email && (
-                    <p id="email-error" role="alert" className="mt-2 flex items-start gap-2" style={{ fontSize: 15, color: fg }}>
-                      <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <p
+                      id="email-error"
+                      role="alert"
+                      className="mt-2 flex items-start gap-2"
+                      style={{ fontSize: 15, color: fg }}
+                    >
+                      <AlertCircle
+                        size={15}
+                        style={{ flexShrink: 0, marginTop: 2 }}
+                        aria-hidden="true"
+                      />
                       <span>{errors.email}</span>
                     </p>
                   )}
@@ -299,7 +333,12 @@ export default function Screen() {
                       onClick={() => setReveal((r) => !r)}
                       aria-pressed={reveal}
                       className="sp-focus sp-press"
-                      style={{ fontSize: 15, color: muted, borderRadius: brand.radius, padding: "4px 8px" }}
+                      style={{
+                        fontSize: 15,
+                        color: muted,
+                        borderRadius: brand.radius,
+                        padding: "4px 8px",
+                      }}
                     >
                       {reveal ? "Hide" : "Show"}
                     </button>
@@ -322,8 +361,17 @@ export default function Screen() {
                     style={fieldStyle(!!errors.password)}
                   />
                   {errors.password && (
-                    <p id="password-error" role="alert" className="mt-2 flex items-start gap-2" style={{ fontSize: 15, color: fg }}>
-                      <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <p
+                      id="password-error"
+                      role="alert"
+                      className="mt-2 flex items-start gap-2"
+                      style={{ fontSize: 15, color: fg }}
+                    >
+                      <AlertCircle
+                        size={15}
+                        style={{ flexShrink: 0, marginTop: 2 }}
+                        aria-hidden="true"
+                      />
                       <span>{errors.password}</span>
                     </p>
                   )}
@@ -349,11 +397,14 @@ export default function Screen() {
                       ? "Checking your details."
                       : "Creating your account."
                     : signingIn
-                    ? "Sign in"
-                    : "Create account"}
+                      ? "Sign in"
+                      : "Create account"}
                 </Button>
 
-                <p className="mt-4 text-center" style={{ fontSize: 15, color: muted, lineHeight: 1.5 }}>
+                <p
+                  className="mt-4 text-center"
+                  style={{ fontSize: 15, color: muted, lineHeight: 1.5 }}
+                >
                   {signingIn ? (
                     <>
                       New to {PRODUCT}?{" "}
@@ -361,7 +412,13 @@ export default function Screen() {
                         type="button"
                         onClick={() => switchMode("signup")}
                         className="sp-focus"
-                        style={{ color: fg, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 8 }}
+                        style={{
+                          color: fg,
+                          fontWeight: 600,
+                          textDecoration: "underline",
+                          textUnderlineOffset: 3,
+                          borderRadius: 8,
+                        }}
                       >
                         Create an account
                       </button>
@@ -373,7 +430,13 @@ export default function Screen() {
                         type="button"
                         onClick={() => switchMode("signin")}
                         className="sp-focus"
-                        style={{ color: fg, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 8 }}
+                        style={{
+                          color: fg,
+                          fontWeight: 600,
+                          textDecoration: "underline",
+                          textUnderlineOffset: 3,
+                          borderRadius: 8,
+                        }}
                       >
                         Sign in
                       </button>
@@ -385,14 +448,20 @@ export default function Screen() {
           </CardContent>
         </Card>
 
-        <p className="mx-auto mt-5 max-w-[40ch] text-center" style={{ fontSize: 15, color: muted, lineHeight: 1.55 }}>
+        <p
+          className="mx-auto mt-5 max-w-[40ch] text-center"
+          style={{ fontSize: 15, color: muted, lineHeight: 1.55 }}
+        >
           {PRODUCT} sends no email, so there are no reset links. Keep your password somewhere safe.
         </p>
       </main>
 
       <footer className="mx-auto w-full max-w-[1040px] px-5 pb-9">
         <div style={{ height: 1, background: "rgba(23,23,23,0.12)" }} />
-        <div className="flex flex-col items-center justify-between gap-3 pt-4 sm:flex-row" style={{ fontSize: 15, color: muted }}>
+        <div
+          className="flex flex-col items-center justify-between gap-3 pt-4 sm:flex-row"
+          style={{ fontSize: 15, color: muted }}
+        >
           <p>Free to use. No plans, no billing details, ever.</p>
           <p style={{ fontVariantNumeric: "tabular-nums" }}>Shelves hold up to 50 books each.</p>
         </div>

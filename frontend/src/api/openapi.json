@@ -1,0 +1,124 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "book react express",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "SignupOut": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserOut"
+          },
+          "sessionToken": {
+            "type": "string",
+            "example": "a1b2c3d4e5f6"
+          }
+        },
+        "required": [
+          "user",
+          "sessionToken"
+        ]
+      },
+      "AuthUserOut": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "alice.new@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ErrorOut": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "email_already_in_use"
+          },
+          "message": {
+            "type": "string",
+            "example": "This email is already in use."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "SignupIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "alice.new@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "StrongPass!23"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/auth/signup": {
+      "post": {
+        "operationId": "post_auth_signup",
+        "summary": "Create an account and start a session. Rejects blank fields (both required) and already-registered email (email already in use).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Both email and password are required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This email is already in use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}
