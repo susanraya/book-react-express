@@ -3,35 +3,51 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start narrative -->
-### PLAN-EPIC-001 · approved · source: planning:EPIC-001
+### EPIC-001 · approved · source: planning:EPIC-001
 
-Account creation, sign-in, sign-out, and session security, with no email-based flows and no payments.
+Covers account creation, sign-in, sign-out, and route protection for signed-out visitors. Passwords are hashed and sessions end on sign-out or expiry; no email or billing flows exist since the app sends no email and is free.
 
-Individuals create an account with email and password, sign in, and sign out. Signed-out visitors can only reach the sign-in page. Passwords are stored hashed and sessions end on sign-out or expiry. The app sends no email, so there is no password-reset or email-verification flow, and the app is free with no payments, plans, or billing.
+Epic goal: individuals create an account with email and password, sign in, and sign out; signed-out visitors can reach only the sign-in page. No password-reset or email-verification flow because the app sends no email; no payments, plans, or billing since the app is free.
 
 **Related:** US-001, US-002, US-003, US-004, US-005
 
-### PLAN-EPIC-002 · approved · source: planning:EPIC-002
+### EPIC-002 · approved · source: planning:EPIC-002
 
-Per-person privacy for shelves and books, with other people's items returning not-found.
+Ensures every person's shelves and books are private: a person sees and changes only their own data, and another person's shelf or book returns not-found.
 
-Every person's shelves and books are private. A person sees and changes only their own data; another person's shelf or book returns not-found. This covers small-scale personal usage with no sharing, admin dashboard, bulk import/export, or search.
+Epic goal: covers small-scale personal usage only -- explicitly excludes sharing, an admin dashboard, bulk import/export, and search.
 
 **Related:** US-006, US-007
 
-### PLAN-EPIC-003 · approved · source: planning:EPIC-003
+### EPIC-003 · approved · source: planning:EPIC-003
 
-Shelf creation, renaming, and deletion, including per-person uniqueness of shelf names.
+Covers creating, renaming, and deleting shelves. Shelf names are capped at 100 characters and must be unique per person; deleting a shelf cascades to delete its books.
 
-A person can create, rename, and delete shelves. A shelf name is at most 100 characters and must be unique for that person; a duplicate is rejected with a 'name is taken' message. Deleting a shelf also removes the books on it.
+Epic goal: a person can create, rename, and delete shelves; a duplicate name (within that person's own shelves) is rejected with a 'name is taken' message; deleting a shelf also removes the books on it.
 
 **Related:** US-008, US-009, US-010, US-011
 
-### PLAN-EPIC-004 · approved · source: planning:EPIC-004
+### EPIC-004 · approved · source: planning:EPIC-004
 
-Adding, viewing, marking, and deleting books on a shelf, with a per-shelf book limit.
+Covers adding a book (required title and author) to a shelf, viewing a shelf's books newest-first with read status, marking read/not-read, and deleting a book, bounded by a per-shelf book limit.
 
-A person adds a book with a required title and author to one of their shelves, views the books on a shelf newest-first with title, author, and read status, marks a book read or not-read, and deletes a book. A shelf holds at most MAX_BOOKS_PER_SHELF books (app-wide setting, default 50); when full the app says so. Books stay on one shelf and their title/author are not edited after adding; there are no cover or file uploads.
+Epic goal: a shelf holds at most MAX_BOOKS_PER_SHELF books (app-wide setting, default 50); the app says so when full. Books stay on one shelf and are not edited after adding; no cover or file uploads.
 
 **Related:** US-012, US-013, US-014, US-015, US-016
+
+### SPRINT-1 · approved · source: planning:Sprint 1
+
+First sprint delivers account signup/signin/signout with hashed passwords and sessions, a signed-out route guard, confirmation of the no-email/no-payment behavior, and shelf creation.
+
+Plan version 2, approved. Sprint 1 goal: 'Account signup/signin/signout with hashed passwords and sessions, signed-out route guard, no-email/no-payment confirmation, and shelf creation'. Capacity: 30 points.
+
+**Related:** US-001, US-002, US-003, US-004, US-005, US-008
+
+### SPRINT-2 · approved · source: planning:Sprint 2
+
+Second sprint delivers full shelf management (uniqueness, rename, delete-with-cascade), per-person data isolation returning not-found on others' items, and adding books to a shelf.
+
+Plan version 2, approved. Sprint 2 goal: 'Full shelf management (uniqueness, rename, delete-with-cascade), per-person data isolation with not-found on others' items, and adding books to a shelf'. Capacity: 30 points.
+
+**Related:** US-006, US-007, US-009, US-010, US-011, US-012
 <!-- sdlc:auto:end narrative -->

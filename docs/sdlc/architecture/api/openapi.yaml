@@ -2,6 +2,279 @@
 openapi: 3.1.0
 info:
   title: book react express
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /auth/me:
+    get:
+      summary: Return the signed-in user, used by the SPA to confirm a live session.
+      description: Return the signed-in user, used by the SPA to confirm a live session.
+      operationId: get_auth_me
+      parameters: []
+      responses:
+        '200':
+          description: 200 { id, email } | 401
+      security:
+      - bearerAuth: []
+  /auth/signin:
+    post:
+      summary: Sign in with email and password. Failure message does not reveal which
+        field was wrong.
+      description: Sign in with email and password. Failure message does not reveal
+        which field was wrong.
+      operationId: post_auth_signin
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password }'
+      responses:
+        '200':
+          description: '200 { token, user: { id, email } } | 401 sign-in failed'
+  /auth/signout:
+    post:
+      summary: End the current session by revoking the token server-side.
+      description: End the current session by revoking the token server-side.
+      operationId: post_auth_signout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: (empty)
+      responses:
+        '200':
+          description: 204 | 401
+      security:
+      - bearerAuth: []
+  /auth/signup:
+    post:
+      summary: 'Create an account and start a session. Rejects blank fields (both
+        required) and already-registered email (email already '
+      description: Create an account and start a session. Rejects blank fields (both
+        required) and already-registered email (email already in use).
+      operationId: post_auth_signup
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password }'
+      responses:
+        '200':
+          description: '201 { token, user: { id, email } } | 400 required | 409 email
+            already in use'
+  /books/:bookId:
+    patch:
+      summary: Mark a book the caller owns read or not-read.
+      description: Mark a book the caller owns read or not-read.
+      operationId: patch_books_bookid
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ is_read }'
+      responses:
+        '200':
+          description: 200 { id, is_read } | 404 not-found | 401
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete a book the caller owns.
+      description: Delete a book the caller owns.
+      operationId: delete_books_bookid
+      parameters: []
+      responses:
+        '200':
+          description: 204 | 404 not-found | 401
+      security:
+      - bearerAuth: []
+  /shelves:
+    get:
+      summary: List the caller's own shelves.
+      description: List the caller's own shelves.
+      operationId: get_shelves
+      parameters: []
+      responses:
+        '200':
+          description: 200 [ { id, name, created_at } ] | 401
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a shelf. Name required, max 100 chars, unique per person.
+      description: Create a shelf. Name required, max 100 chars, unique per person.
+      operationId: post_shelves
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ name }'
+      responses:
+        '200':
+          description: 201 { id, name } | 400 required/too long | 409 name is taken
+            | 401
+      security:
+      - bearerAuth: []
+  /shelves/:shelfId:
+    patch:
+      summary: Rename a shelf the caller owns. Same name rules as create.
+      description: Rename a shelf the caller owns. Same name rules as create.
+      operationId: patch_shelves_shelfid
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ name }'
+      responses:
+        '200':
+          description: 200 { id, name } | 400 | 409 name is taken | 404 not-found
+            | 401
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete a shelf the caller owns; its books are removed by cascade.
+      description: Delete a shelf the caller owns; its books are removed by cascade.
+      operationId: delete_shelves_shelfid
+      parameters: []
+      responses:
+        '200':
+          description: 204 | 404 not-found | 401
+      security:
+      - bearerAuth: []
+  /shelves/:shelfId/books:
+    get:
+      summary: List books on a shelf the caller owns, newest-first, with title, author
+        and read status.
+      description: List books on a shelf the caller owns, newest-first, with title,
+        author and read status.
+      operationId: get_shelves_shelfid_books
+      parameters: []
+      responses:
+        '200':
+          description: 200 [ { id, title, author, is_read, created_at } ] | 404 not-found
+            | 401
+      security:
+      - bearerAuth: []
+    post:
+      summary: Add a book to a shelf the caller owns. Title and author required; refused
+        with shelf-is-full at MAX_BOOKS_PER_SHELF; sta
+      description: Add a book to a shelf the caller owns. Title and author required;
+        refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read.
+      operationId: post_shelves_shelfid_books
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ title, author }'
+      responses:
+        '200':
+          description: 201 { id, title, author, is_read } | 400 required | 409 shelf
+            is full | 404 not-found | 401
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        token_hash:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - token_hash
+      - created_at
+      - expires_at
+    shelves:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - owner_id
+      - name
+      - created_at
+    books:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        shelf_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        author:
+          type: string
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - shelf_id
+      - title
+      - author
+      - is_read
+      - created_at
