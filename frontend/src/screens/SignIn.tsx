@@ -6,6 +6,8 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { setSessionToken } from "@/lib/api";
+import { api } from "@/api/client";
 
 const { Button, Card, CardContent, Input, Label, Tabs } = UI;
 
@@ -62,7 +64,7 @@ export default function Screen() {
     if (formError) setFormError(null);
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (status !== "idle") return;
     const email = values.email.trim();
@@ -85,16 +87,27 @@ export default function Screen() {
     setErrors({});
     setFormError(null);
     setStatus("busy");
-    wait(850, () => {
-      const known = REGISTERED_EMAILS.includes(email.toLowerCase());
-      if (!signingIn && known) {
-        setStatus("idle");
-        setErrors({ email: "That email is already in use. Sign in instead." });
-        return;
-      }
-      if (signingIn && !(known && pw.length >= MIN_PASSWORD)) {
+
+    if (signingIn) {
+      const { data, error } = await api.POST("/auth/signin", {
+        body: { email, password: pw },
+      });
+      if (error) {
         setStatus("idle");
         setFormError("We could not sign you in. Check your email and password, then try again.");
+        return;
+      }
+      setSessionToken(data.sessionToken);
+      setStatus("done");
+      wait(950, () => navigate("shelves"));
+      return;
+    }
+
+    wait(850, () => {
+      const known = REGISTERED_EMAILS.includes(email.toLowerCase());
+      if (known) {
+        setStatus("idle");
+        setErrors({ email: "That email is already in use. Sign in instead." });
         return;
       }
       setStatus("done");

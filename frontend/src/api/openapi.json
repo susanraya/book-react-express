@@ -6,7 +6,7 @@
   },
   "components": {
     "schemas": {
-      "SignupOut": {
+      "SigninOut": {
         "type": "object",
         "properties": {
           "user": {
@@ -51,6 +51,39 @@
           "message"
         ]
       },
+      "SigninIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "mia@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Passw0rd!1"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignupOut": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserOut"
+          },
+          "sessionToken": {
+            "type": "string",
+            "example": "a1b2c3d4e5f6"
+          }
+        },
+        "required": [
+          "user",
+          "sessionToken"
+        ]
+      },
       "SignupIn": {
         "type": "object",
         "properties": {
@@ -72,6 +105,252 @@
     "parameters": {}
   },
   "paths": {
+    "/auth/signin": {
+      "post": {
+        "operationId": "post_auth_signin",
+        "summary": "Sign in with email and password. Failure message does not reveal which field was wrong.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SigninIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SigninOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in failed. Check your email and password and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signout": {
+      "post": {
+        "operationId": "post_auth_signout",
+        "summary": "End the current session by revoking the token server-side.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "get_auth_me",
+        "summary": "Return the signed-in user, used by the SPA to confirm a live session.",
+        "responses": {
+          "200": {
+            "description": "The signed-in user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelves": {
+      "get": {
+        "operationId": "get_shelves",
+        "summary": "List the caller's own shelves.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_shelves",
+        "summary": "Create a shelf. Name required, max 100 chars, unique per person.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelves/:shelfId": {
+      "patch": {
+        "operationId": "patch_shelves_shelfid",
+        "summary": "Rename a shelf the caller owns. Same name rules as create.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_shelves_shelfid",
+        "summary": "Delete a shelf the caller owns; its books are removed by cascade.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelves/:shelfId/books": {
+      "get": {
+        "operationId": "get_shelves_shelfid_books",
+        "summary": "List books on a shelf the caller owns, newest-first, with title, author and read status.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_shelves_shelfid_books",
+        "summary": "Add a book to a shelf the caller owns. Title and author required; refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/books/:bookId": {
+      "patch": {
+        "operationId": "patch_books_bookid",
+        "summary": "Mark a book the caller owns read or not-read.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_books_bookid",
+        "summary": "Delete a book the caller owns.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/signup": {
       "post": {
         "operationId": "post_auth_signup",

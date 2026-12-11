@@ -8,7 +8,10 @@
  */
 import { Router } from "express";
 
+import { AuthUserOut, ErrorOut, SigninIn, SigninOut } from "../api-models.js";
+import { NOT_SIGNED_IN, SIGNIN_FAILED } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
+import { findUserBySessionToken, signin } from "../services/authService.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
@@ -20,10 +23,38 @@ registry.registerPath({
   operationId: "post_auth_signin",
   summary:
     "Sign in with email and password. Failure message does not reveal which field was wrong.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: SigninIn } } },
+  },
+  responses: {
+    200: {
+      description: "Signed in.",
+      content: { "application/json": { schema: SigninOut } },
+    },
+    [SIGNIN_FAILED.status]: {
+      description: SIGNIN_FAILED.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/auth/signin", (_req, res) => {
-  res.json(notImplemented("POST /auth/signin"));
+router.post("/auth/signin", async (req, res) => {
+  const parsed = SigninIn.safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(SIGNIN_FAILED.status)
+      .json({ code: SIGNIN_FAILED.code, message: SIGNIN_FAILED.message });
+    return;
+  }
+
+  const result = await signin(parsed.data);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+
+  res.status(200).json(result.value);
 });
 
 /** End the current session by revoking the token server-side. */
@@ -44,10 +75,28 @@ registry.registerPath({
   path: "/auth/me",
   operationId: "get_auth_me",
   summary: "Return the signed-in user, used by the SPA to confirm a live session.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The signed-in user.",
+      content: { "application/json": { schema: AuthUserOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.get("/auth/me", (_req, res) => {
-  res.json(notImplemented("GET /auth/me"));
+router.get("/auth/me", async (req, res) => {
+  const header = req.header("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
+  const user = token ? await findUserBySessionToken(token) : undefined;
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  res.status(200).json(user);
 });
 
 /** List the caller's own shelves. */

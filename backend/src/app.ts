@@ -9,6 +9,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 
+import { router as apiRouter } from "./routes/api.js";
 import { router as authRouter } from "./routes/auth.js";
 
 export function createApp(): Express {
@@ -31,6 +32,7 @@ export function createApp(): Express {
   });
 
   app.use(authRouter);
+  app.use(apiRouter);
 
   return app;
 }

@@ -24,3 +24,17 @@ export const EMAIL_ALREADY_IN_USE: ErrorCode = {
   code: "email_already_in_use",
   message: "This email is already in use.",
 };
+
+/** Email or password did not match a registered account; which one is never revealed. */
+export const SIGNIN_FAILED: ErrorCode = {
+  status: 401,
+  code: "signin_failed",
+  message: "Sign-in failed. Check your email and password and try again.",
+};
+
+/** No valid session token was presented (missing, malformed or revoked). */
+export const NOT_SIGNED_IN: ErrorCode = {
+  status: 401,
+  code: "not_signed_in",
+  message: "You must be signed in.",
+};

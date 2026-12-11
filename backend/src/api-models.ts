@@ -43,3 +43,21 @@ export const SignupOut = z
   })
   .openapi("SignupOut");
 export type SignupOut = z.infer<typeof SignupOut>;
+
+/** Request body of POST /auth/signin: the account's email and password. */
+export const SigninIn = z
+  .object({
+    email: z.string().openapi({ example: "mia@example.com" }),
+    password: z.string().openapi({ example: "Passw0rd!1" }),
+  })
+  .openapi("SigninIn");
+export type SigninIn = z.infer<typeof SigninIn>;
+
+/** Response body of POST /auth/signin: the signed-in account and the session it starts. */
+export const SigninOut = z
+  .object({
+    user: AuthUserOut,
+    sessionToken: z.string().openapi({ example: "a1b2c3d4e5f6" }),
+  })
+  .openapi("SigninOut");
+export type SigninOut = z.infer<typeof SigninOut>;
