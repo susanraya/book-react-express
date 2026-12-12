@@ -12,6 +12,7 @@ import type { BookOut, ShelfOut } from "../api-models.js";
 import { db } from "../db.js";
 import {
   BOOK_NOT_FOUND,
+  BOOK_READ_STATUS_REQUIRED,
   ErrorCode,
   SHELF_NAME_ALREADY_IN_USE,
   SHELF_NAME_REQUIRED,
@@ -25,6 +26,13 @@ export type ShelfResult = { ok: true; value: ShelfOut } | { ok: false; error: Er
 export type ShelfDeleteResult = { ok: true } | { ok: false; error: ErrorCode };
 export type BookResult = { ok: true; value: BookOut } | { ok: false; error: ErrorCode };
 export type BookDeleteResult = { ok: true } | { ok: false; error: ErrorCode };
+
+/** The request to add a book did not include a title, an author, or both. */
+const BOOK_FIELDS_REQUIRED: ErrorCode = {
+  status: 400,
+  code: "book_fields_required",
+  message: "A title and author are required.",
+};
 
 /** The signed-in caller's own shelves; a shelf created by anyone else is never included. */
 export async function listShelves(ownerEmail: string): Promise<ShelfOut[]> {
@@ -109,6 +117,39 @@ export async function listBooksForShelf(
 }
 
 /**
+ * Adds a book to one of the caller's own shelves, starting not-read. A blank title or
+ * author answers fields-required. A shelf that does not exist, or exists but belongs to
+ * someone else, answers not-found rather than revealing that a shelf with that id exists.
+ */
+export async function addBookToShelf(
+  ownerEmail: string,
+  shelfId: string,
+  title: string,
+  author: string,
+): Promise<BookResult> {
+  if (!title || !author) {
+    return { ok: false, error: BOOK_FIELDS_REQUIRED };
+  }
+
+  const database = await db();
+  const owned = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .innerJoin(users, eq(shelves.ownerId, users.id))
+    .where(and(eq(shelves.id, shelfId), eq(users.email, ownerEmail)))
+    .limit(1);
+  if (owned.length === 0) {
+    return { ok: false, error: SHELF_NOT_FOUND };
+  }
+
+  const id = randomUUID();
+  await database
+    .insert(books)
+    .values({ id, shelfId, title, author, status: "not-read", createdAt: new Date() });
+  return { ok: true, value: { id, title, author, status: "not-read" } };
+}
+
+/**
  * Renames one of the caller's own shelves. A shelf that does not exist, or exists but
  * belongs to someone else, answers not-found and is left unchanged (NFR-001).
  */
@@ -177,17 +218,22 @@ async function ownedBookShelfId(
 /**
  * Marks one of the caller's own books read or not-read. A book that does not exist, or
  * exists but belongs to someone else, answers not-found and is left unchanged
- * (NFR-001).
+ * (NFR-001) -- checked before the request body is validated, so a malformed body never
+ * reveals that a book belonging to someone else exists. Only once ownership is
+ * confirmed is a missing or non-boolean read status rejected as fields-required.
  */
 export async function setBookReadStatus(
   ownerEmail: string,
   bookId: string,
-  read: boolean,
+  read: unknown,
 ): Promise<BookResult> {
   const database = await db();
   const shelfId = await ownedBookShelfId(database, ownerEmail, bookId);
   if (!shelfId) {
     return { ok: false, error: BOOK_NOT_FOUND };
+  }
+  if (typeof read !== "boolean") {
+    return { ok: false, error: BOOK_READ_STATUS_REQUIRED };
   }
 
   const status = read ? "read" : "not-read";

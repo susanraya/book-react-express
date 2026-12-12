@@ -8,6 +8,8 @@
  */
 import { Router } from "express";
 
+import { z } from "zod";
+
 import {
   AuthUserOut,
   BookDeleteOut,
@@ -40,9 +42,10 @@ import {
   SHELF_NOT_FOUND,
   SIGNIN_FAILED,
 } from "../errors.js";
-import { registry, stubResponses } from "../openapi.js";
+import { registry } from "../openapi.js";
 import { signin } from "../services/authService.js";
 import {
+  addBookToShelf,
   createShelf,
   deleteBook,
   deleteShelf,
@@ -51,7 +54,12 @@ import {
   renameShelf,
   setBookReadStatus,
 } from "../shelves/service.js";
-import { notImplemented } from "../stubs.js";
+
+/** Request body of POST /shelves/:shelfId/books: a book's title and author. */
+const BookIn = z.object({
+  title: z.string().openapi({ example: "Dune" }),
+  author: z.string().openapi({ example: "Frank Herbert" }),
+});
 
 export const router = Router();
 
@@ -373,17 +381,63 @@ router.get("/shelves/:shelfId/books", requireAuth, async (req, res) => {
   res.status(200).json({ books: result.value });
 });
 
-/** Add a book to a shelf the caller owns. Title and author required; refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read. */
+/** Add a book to a shelf the caller owns. Title and author required; starts not-read. */
 registry.registerPath({
   method: "post",
   path: "/shelves/:shelfId/books",
   operationId: "post_shelves_shelfid_books",
-  summary:
-    "Add a book to a shelf the caller owns. Title and author required; refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read.",
-  responses: stubResponses,
+  summary: "Add a book to a shelf the caller owns. Title and author required; starts not-read.",
+  request: {
+    body: { content: { "application/json": { schema: BookIn } } },
+  },
+  responses: {
+    201: {
+      description: "The book has been added.",
+      content: { "application/json": { schema: BookOut } },
+    },
+    400: {
+      description: "A title and author are required.",
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [SHELF_NOT_FOUND.status]: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/shelves/:shelfId/books", requireAuth, (_req, res) => {
-  res.json(notImplemented("POST /shelves/:shelfId/books"));
+router.post("/shelves/:shelfId/books", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const parsed = BookIn.safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(400)
+      .json({ code: "book_fields_required", message: "A title and author are required." });
+    return;
+  }
+  const result = await addBookToShelf(
+    user.email,
+    req.params.shelfId,
+    parsed.data.title,
+    parsed.data.author,
+  );
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(201).json(result.value);
 });
 
 /** Mark a book the caller owns read or not-read. */
@@ -423,14 +477,10 @@ router.patch("/books/:bookId", requireAuth, async (req, res) => {
       .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
     return;
   }
-  const parsed = BookReadStatusIn.safeParse(req.body);
-  if (!parsed.success) {
-    res
-      .status(BOOK_READ_STATUS_REQUIRED.status)
-      .json({ code: BOOK_READ_STATUS_REQUIRED.code, message: BOOK_READ_STATUS_REQUIRED.message });
-    return;
-  }
-  const result = await setBookReadStatus(user.email, req.params.bookId, parsed.data.read);
+  // The book's ownership is checked before its body: a malformed body for a book
+  // belonging to someone else must still answer not-found, never fields-required.
+  const requestedRead: unknown = (req.body as { read?: unknown } | undefined)?.read;
+  const result = await setBookReadStatus(user.email, req.params.bookId, requestedRead);
   if (!result.ok) {
     res
       .status(result.error.status)

@@ -15,7 +15,6 @@ const { Button, Input, Label, Separator } = UI;
 const { Plus, X, Clock, Trash, AlertCircle, CheckCircle } = Icons;
 
 const ACCOUNT_EMAIL = "susan.raya@quorq.ai";
-const TODAY = "12 Dec 2026";
 
 const FG = brand.primaryColor;
 const MUTED = brand.neutralColor;
@@ -65,10 +64,6 @@ export default function Screen() {
   React.useEffect(() => {
     if (panel && panel.mode === "rename" && renameRef.current) renameRef.current.focus();
   }, [panel]);
-
-  const after = (ms, fn) => {
-    timers.current.push(setTimeout(fn, ms));
-  };
 
   const loadShelves = React.useCallback(async () => {
     setListState("loading");

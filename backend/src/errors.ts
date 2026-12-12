@@ -29,7 +29,7 @@ export const EMAIL_ALREADY_IN_USE: ErrorCode = {
 export const SIGNIN_FAILED: ErrorCode = {
   status: 401,
   code: "signin_failed",
-  message: "Sign-in failed. Check your email and password and try again.",
+  message: "Sign-in failed. Check your credentials and try again.",
 };
 
 /** No valid session token was presented (missing, malformed or revoked). */
