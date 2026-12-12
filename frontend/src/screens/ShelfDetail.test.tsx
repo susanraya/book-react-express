@@ -191,4 +191,56 @@ describe("ShelfDetail screen", () => {
     );
     expect(await screen.findAllByText("Read")).not.toHaveLength(0);
   });
+
+  it("[AC-032] marking a not-read book as read shows a read status", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      books: [{ id: "bk_1", title: "The Employees", author: "Olga Ravn", status: "not-read" }],
+    });
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk_1", title: "The Employees", author: "Olga Ravn", status: "read" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen("shelf-mine-1");
+
+    expect((await screen.findAllByText("Not read")).length).toBeGreaterThan(0);
+
+    const toggle = await screen.findByRole("checkbox", { name: "Read The Employees" });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(api.PATCH).toHaveBeenCalledWith("/books/bk_1", { body: { read: true } }),
+    );
+    await waitFor(() => expect(toggle).toBeChecked());
+    expect(screen.getAllByText("Read").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-033] marking a read book as not-read shows a not-read status", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      books: [{ id: "bk_1", title: "Kairos", author: "Jenny Erpenbeck", status: "read" }],
+    });
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk_1", title: "Kairos", author: "Jenny Erpenbeck", status: "not-read" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen("shelf-mine-1");
+
+    expect((await screen.findAllByText("Kairos")).length).toBeGreaterThan(0);
+
+    const toggle = await screen.findByRole("checkbox", { name: "Read Kairos" });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(api.PATCH).toHaveBeenCalledWith("/books/bk_1", { body: { read: false } }),
+    );
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(screen.getAllByText("Not read").length).toBeGreaterThan(0);
+  });
 });
