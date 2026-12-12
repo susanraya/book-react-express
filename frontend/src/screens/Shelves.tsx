@@ -55,6 +55,7 @@ export default function Screen() {
   const [listState, setListState] = React.useState("loading");
   const [synced, setSynced] = React.useState("");
   const [leaving, setLeaving] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
 
   const timers = React.useRef([]);
   const renameRef = React.useRef(null);
@@ -91,34 +92,43 @@ export default function Screen() {
 
   const checkName = (value, exceptId) => {
     const v = value.trim();
-    if (!v) return "A name is required.";
-    if (v.length > 100) return "A name can be at most 100 characters. Yours is " + v.length + ".";
+    if (!v) return "A shelf name is required.";
+    if (v.length > 100) return "A shelf name may be at most 100 characters.";
     const taken = shelves.some(
       (s) => s.id !== exceptId && s.name.trim().toLowerCase() === v.toLowerCase(),
     );
-    if (taken) return "That name is taken. One of your shelves already uses it.";
+    if (taken) return "You already have a shelf with this name.";
     return "";
   };
 
-  const handleCreate = (event) => {
+  const handleCreate = async (event) => {
     event.preventDefault();
     const problem = checkName(name, null);
     if (problem) {
       setCreateError(problem);
       return;
     }
-    const fresh = {
-      id: "shf_" + (9100 + shelves.length),
-      name: name.trim(),
-      created: TODAY,
-    };
-    setShelves([fresh, ...shelves]);
-    setCreateError("");
-    setName("");
-    setNotice({
-      tone: "ok",
-      text: "Shelf “" + fresh.name + "” created. It is empty until you add a book.",
-    });
+    const trimmed = name.trim();
+    setCreating(true);
+    try {
+      const { data, error } = await api.POST("/shelves", { body: { name: trimmed } });
+      if (error) {
+        setCreateError(error.message ?? "The shelf could not be created. Try again.");
+        return;
+      }
+      const fresh = { id: data.id, name: data.name };
+      setShelves((prev) => [fresh, ...prev]);
+      setCreateError("");
+      setName("");
+      setNotice({
+        tone: "ok",
+        text: "Shelf “" + fresh.name + "” created. It is empty until you add a book.",
+      });
+    } catch {
+      setCreateError("The shelf could not be created. Try again.");
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleRename = async (event) => {
@@ -302,11 +312,12 @@ export default function Screen() {
               </span>
               <Button
                 type="submit"
+                disabled={creating}
                 className="h-[44px] shrink-0 px-[21px] font-medium"
                 style={darkButton}
               >
                 <Plus className="mr-[7px] inline h-4 w-4 align-[-2px]" aria-hidden="true" />
-                Create shelf
+                {creating ? "Creating" : "Create shelf"}
               </Button>
             </div>
             <p

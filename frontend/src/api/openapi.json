@@ -111,6 +111,18 @@
           "name"
         ]
       },
+      "ShelfIn": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "ShelfRenameIn": {
         "type": "object",
         "properties": {
@@ -366,16 +378,52 @@
       "post": {
         "operationId": "post_shelves",
         "summary": "Create a shelf. Name required, max 100 chars, unique per person.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShelfIn"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Not implemented yet",
+          "201": {
+            "description": "The shelf has been created.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/ShelfOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A shelf name is required. A shelf name may be at most 100 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "You already have a shelf with this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }

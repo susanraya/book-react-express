@@ -39,6 +39,20 @@ export const NOT_SIGNED_IN: ErrorCode = {
   message: "You must be signed in.",
 };
 
+/** The submitted shelf name is longer than 100 characters. */
+export const SHELF_NAME_TOO_LONG: ErrorCode = {
+  status: 400,
+  code: "shelf_name_too_long",
+  message: "A shelf name may be at most 100 characters.",
+};
+
+/** The caller already has a shelf with this exact name. */
+export const SHELF_NAME_ALREADY_IN_USE: ErrorCode = {
+  status: 409,
+  code: "shelf_name_already_in_use",
+  message: "You already have a shelf with this name.",
+};
+
 /** The shelf does not exist, or exists but was created by someone else. */
 export const SHELF_NOT_FOUND: ErrorCode = {
   status: 404,

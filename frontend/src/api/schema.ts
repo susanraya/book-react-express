@@ -182,6 +182,10 @@ export interface components {
             /** @example Fiction */
             name: string;
         };
+        ShelfIn: {
+            /** @example Fiction */
+            name: string;
+        };
         ShelfRenameIn: {
             /** @example Fiction */
             name: string;
@@ -359,17 +363,46 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShelfIn"];
+            };
+        };
         responses: {
-            /** @description Not implemented yet */
-            200: {
+            /** @description The shelf has been created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelfOut"];
+                };
+            };
+            /** @description A shelf name is required. A shelf name may be at most 100 characters. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description You must be signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description You already have a shelf with this name. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

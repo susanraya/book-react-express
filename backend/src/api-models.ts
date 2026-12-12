@@ -110,6 +110,14 @@ export const BooksListOut = z
   .openapi("BooksListOut");
 export type BooksListOut = z.infer<typeof BooksListOut>;
 
+/** Request body of POST /shelves: the new shelf's name. Required, at most 100 characters. */
+export const ShelfIn = z
+  .object({
+    name: z.string().openapi({ example: "Fiction" }),
+  })
+  .openapi("ShelfIn");
+export type ShelfIn = z.infer<typeof ShelfIn>;
+
 /** Request body of PATCH /shelves/:shelfId: the shelf's new name. Same rules as create. */
 export const ShelfRenameIn = z
   .object({

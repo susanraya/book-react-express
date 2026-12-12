@@ -4,11 +4,20 @@
  * (NFR-001). A shelf that exists but belongs to someone else is answered the same way
  * as one that does not exist at all: not-found.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, desc, eq } from "drizzle-orm";
 
 import type { BookOut, ShelfOut } from "../api-models.js";
 import { db } from "../db.js";
-import { BOOK_NOT_FOUND, ErrorCode, SHELF_NOT_FOUND } from "../errors.js";
+import {
+  BOOK_NOT_FOUND,
+  ErrorCode,
+  SHELF_NAME_ALREADY_IN_USE,
+  SHELF_NAME_REQUIRED,
+  SHELF_NAME_TOO_LONG,
+  SHELF_NOT_FOUND,
+} from "../errors.js";
 import { books, shelves, users } from "../schema.js";
 
 export type BooksForShelfResult = { ok: true; value: BookOut[] } | { ok: false; error: ErrorCode };
@@ -25,6 +34,44 @@ export async function listShelves(ownerEmail: string): Promise<ShelfOut[]> {
     .from(shelves)
     .innerJoin(users, eq(shelves.ownerId, users.id))
     .where(eq(users.email, ownerEmail));
+}
+
+/**
+ * Creates a shelf owned by the caller. A blank name answers name-required; a name over
+ * 100 characters answers name-too-long; a name the caller already uses for another of
+ * their shelves answers name-already-in-use. Uniqueness is scoped to the owner, so two
+ * different people may each have a shelf with the same name.
+ */
+export async function createShelf(ownerEmail: string, name: string): Promise<ShelfResult> {
+  if (name.length === 0) {
+    return { ok: false, error: SHELF_NAME_REQUIRED };
+  }
+  if (name.length > 100) {
+    return { ok: false, error: SHELF_NAME_TOO_LONG };
+  }
+
+  const database = await db();
+  const [owner] = await database
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, ownerEmail))
+    .limit(1);
+  if (!owner) {
+    return { ok: false, error: SHELF_NOT_FOUND };
+  }
+
+  const existing = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .where(and(eq(shelves.ownerId, owner.id), eq(shelves.name, name)))
+    .limit(1);
+  if (existing.length > 0) {
+    return { ok: false, error: SHELF_NAME_ALREADY_IN_USE };
+  }
+
+  const id = randomUUID();
+  await database.insert(shelves).values({ id, name, ownerId: owner.id });
+  return { ok: true, value: { id, name } };
 }
 
 /**

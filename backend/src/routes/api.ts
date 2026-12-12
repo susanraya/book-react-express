@@ -16,6 +16,7 @@ import {
   BooksListOut,
   ErrorOut,
   ShelfDeleteOut,
+  ShelfIn,
   ShelfOut,
   ShelfRenameIn,
   ShelvesListOut,
@@ -33,13 +34,16 @@ import {
   BOOK_NOT_FOUND,
   BOOK_READ_STATUS_REQUIRED,
   NOT_SIGNED_IN,
+  SHELF_NAME_ALREADY_IN_USE,
   SHELF_NAME_REQUIRED,
+  SHELF_NAME_TOO_LONG,
   SHELF_NOT_FOUND,
   SIGNIN_FAILED,
 } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { signin } from "../services/authService.js";
 import {
+  createShelf,
   deleteBook,
   deleteShelf,
   listBooksForShelf,
@@ -186,10 +190,52 @@ registry.registerPath({
   path: "/shelves",
   operationId: "post_shelves",
   summary: "Create a shelf. Name required, max 100 chars, unique per person.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: ShelfIn } } },
+  },
+  responses: {
+    201: {
+      description: "The shelf has been created.",
+      content: { "application/json": { schema: ShelfOut } },
+    },
+    [SHELF_NAME_REQUIRED.status]: {
+      description: `${SHELF_NAME_REQUIRED.message} ${SHELF_NAME_TOO_LONG.message}`,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [SHELF_NAME_ALREADY_IN_USE.status]: {
+      description: SHELF_NAME_ALREADY_IN_USE.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/shelves", requireAuth, (_req, res) => {
-  res.json(notImplemented("POST /shelves"));
+router.post("/shelves", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const parsed = ShelfIn.safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(SHELF_NAME_REQUIRED.status)
+      .json({ code: SHELF_NAME_REQUIRED.code, message: SHELF_NAME_REQUIRED.message });
+    return;
+  }
+  const result = await createShelf(user.email, parsed.data.name);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(201).json(result.value);
 });
 
 /** Rename a shelf the caller owns. Same name rules as create. */

@@ -190,6 +190,104 @@ describe("Shelves screen", () => {
     expect(screen.queryByText("Someone else's shelf")).not.toBeInTheDocument();
   });
 
+  it("[AC-016] creates a shelf with a valid name and shows it in the list", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([]);
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { id: "shelf-new-1", name: "Poetry for the commute" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/shelves"));
+
+    const input = screen.getByLabelText("Shelf name");
+    await user.type(input, "Poetry for the commute");
+    await user.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    await waitFor(() =>
+      expect(api.POST).toHaveBeenCalledWith("/shelves", {
+        body: { name: "Poetry for the commute" },
+      }),
+    );
+    expect(await screen.findByText("Poetry for the commute")).toBeInTheDocument();
+    expect(input).toHaveValue("");
+  });
+
+  it("[AC-017] does not create the shelf and tells the user the name may be at most 100 characters", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([]);
+
+    renderScreen();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/shelves"));
+
+    const input = screen.getByLabelText("Shelf name");
+    await user.type(input, "a".repeat(101));
+    await user.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    expect(
+      await screen.findByText("A shelf name may be at most 100 characters."),
+    ).toBeInTheDocument();
+    expect(api.POST).not.toHaveBeenCalled();
+  });
+
+  it("[AC-018] does not create the shelf and tells the user a name is required", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([]);
+
+    renderScreen();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/shelves"));
+
+    await user.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    expect(await screen.findByText("A shelf name is required.")).toBeInTheDocument();
+    expect(api.POST).not.toHaveBeenCalled();
+  });
+
+  it("[AC-018] does not create the shelf when the name is only whitespace", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([]);
+
+    renderScreen();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/shelves"));
+
+    const input = screen.getByLabelText("Shelf name");
+    await user.type(input, "   ");
+    await user.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    expect(await screen.findByText("A shelf name is required.")).toBeInTheDocument();
+    expect(api.POST).not.toHaveBeenCalled();
+  });
+
+  it("[AC-016] shows the server's message and does not add the shelf when the name is already in use", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([]);
+    vi.mocked(api.POST).mockResolvedValue({
+      data: undefined,
+      error: {
+        code: "shelf_name_already_in_use",
+        message: "You already have a shelf with this name.",
+      },
+      response: new Response(null, { status: 409 }),
+    } as never);
+
+    renderScreen();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/shelves"));
+
+    const input = screen.getByLabelText("Shelf name");
+    await user.type(input, "Reread in winter");
+    await user.click(screen.getByRole("button", { name: "Create shelf" }));
+
+    expect(await screen.findByText("You already have a shelf with this name.")).toBeInTheDocument();
+    expect(screen.queryByText("Reread in winter")).not.toBeInTheDocument();
+  });
+
   it("[AC-014] renames the shelf shown in the list when renaming succeeds", async () => {
     const user = userEvent.setup();
     setSessionToken(crypto.randomUUID());
