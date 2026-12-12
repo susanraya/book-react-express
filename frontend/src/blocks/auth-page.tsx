@@ -1,5 +1,6 @@
 /**
- * Block T1: sign in, register, reset password, one-time code. The form is the `AuthForm`
+ * Block T1: sign in, register, one-time code. No password-reset or email-verification option:
+ * the app sends no email. The form is the `AuthForm`
  * prefab, so it takes its classes from the design's slot theme like every other screen. This
  * block adds the product name and the tagline around it, and the skin sets the page canvas.
  * The sign in is a stub: a generated app replaces it with a call. `navigate` comes from the

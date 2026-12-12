@@ -1,7 +1,8 @@
 /**
- * Prefab AuthForm: sign in, register, reset password and one-time code. react-hook-form holds
- * the fields and a zod schema for each mode checks them. It has no look of its own: each part
- * carries a `data-slot` and takes its classes from the slot theme (`./theme`).
+ * Prefab AuthForm: sign in, register, and one-time code. There is no password-reset or
+ * email-verification option: the app sends no email. react-hook-form holds the fields and a
+ * zod schema for each mode checks them. It has no look of its own: each part carries a
+ * `data-slot` and takes its classes from the slot theme (`./theme`).
  */
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -25,7 +26,7 @@ export type AuthFormSlot =
   | "link"
   | "notice";
 
-export type AuthMode = "signin" | "register" | "reset" | "code";
+export type AuthMode = "signin" | "register" | "code";
 
 export interface AuthValues {
   name?: string;
@@ -54,21 +55,18 @@ const SCHEMAS: Record<AuthMode, z.ZodTypeAny> = {
     password: passwordRule,
     consent: z.literal(true, { errorMap: () => ({ message: "Accept the terms to continue." }) }),
   }),
-  reset: z.object({ email }),
   code: z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code.") }),
 };
 
 const TITLES: Record<AuthMode | "done", string> = {
   signin: "Sign in",
   register: "Create your account",
-  reset: "Reset your password",
   code: "Enter your code",
   done: "You are in",
 };
 const SUBMIT: Record<AuthMode, string> = {
   signin: "Sign in",
   register: "Create account",
-  reset: "Send link",
   code: "Verify",
 };
 
@@ -103,7 +101,6 @@ export function AuthForm({
     if (mode === "done") return;
     await onSubmit?.(mode, values);
     if (mode === "signin" && requireMfa) go("code", "We sent a code to " + values.email + ".");
-    else if (mode === "reset") go("signin", "We sent a link to your email.");
     else go("done");
   });
 
@@ -221,14 +218,6 @@ export function AuthForm({
       ) : null}
       {mode === "signin" ? (
         <>
-          <button
-            type="button"
-            data-slot="link"
-            className={cls("link")}
-            onClick={() => go("reset")}
-          >
-            Forgot password?
-          </button>
           {allowRegister ? (
             <button
               type="button"

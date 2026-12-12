@@ -55,6 +55,16 @@ describe("SignIn screen", () => {
     expect(await screen.findByText("My shelves")).toBeInTheDocument();
   });
 
+  it("[AC-010] offers no password-reset or email-verification option anywhere on the sign-in screen", () => {
+    renderScreen();
+
+    expect(screen.queryByText(/forgot password/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/reset password/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/verify your email/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /reset|forgot|verify/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reset|forgot|verify/i })).not.toBeInTheDocument();
+  });
+
   it("[AC-005][NFR-004] shows one generic sign-in failed message and does not sign in on a wrong email or password", async () => {
     const user = userEvent.setup();
     vi.mocked(api.POST).mockResolvedValue({

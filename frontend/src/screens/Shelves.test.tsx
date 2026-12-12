@@ -48,6 +48,16 @@ describe("Shelves screen", () => {
     expect(await screen.findByText("Sign in to your shelves")).toBeInTheDocument();
   });
 
+  it("[AC-011] never asks for payment, a plan, or billing details on the shelves screen", () => {
+    setSessionToken(crypto.randomUUID());
+    renderScreen();
+
+    expect(screen.queryByText(/payment/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bplan\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/billing details/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/upgrade/i)).not.toBeInTheDocument();
+  });
+
   it("[AC-006] still ends the local session and returns to sign-in when the sign-out request fails", async () => {
     const user = userEvent.setup();
     setSessionToken(crypto.randomUUID());
