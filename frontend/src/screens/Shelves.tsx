@@ -14,26 +14,8 @@ const { Button, Input, Label, Separator } = UI;
 
 const { Plus, X, Clock, Trash, AlertCircle, CheckCircle } = Icons;
 
-const MAX_BOOKS_PER_SHELF = 50;
 const ACCOUNT_EMAIL = "susan.raya@quorq.ai";
 const TODAY = "12 Dec 2026";
-
-const INITIAL_SHELVES = [
-  { id: "shf_8821", name: "Noir on the nightstand", books: 7, read: 3, created: "9 Dec 2026" },
-  { id: "shf_8714", name: "Reread in winter", books: 12, read: 12, created: "4 Dec 2026" },
-  { id: "shf_8690", name: "Borrowed from Dad", books: 4, read: 1, created: "28 Nov 2026" },
-  {
-    id: "shf_8655",
-    name: "Cookbooks I actually cook from",
-    books: 9,
-    read: 2,
-    created: "21 Nov 2026",
-  },
-  { id: "shf_8602", name: "Translated fiction", books: 23, read: 14, created: "9 Nov 2026" },
-  { id: "shf_8540", name: "Read aloud with Mira", books: 50, read: 31, created: "30 Oct 2026" },
-  { id: "shf_8498", name: "Half finished, no shame", books: 6, read: 0, created: "17 Oct 2026" },
-  { id: "shf_8431", name: "Essays and criticism", books: 3, read: 3, created: "2 Oct 2026" },
-];
 
 const FG = brand.primaryColor;
 const MUTED = brand.neutralColor;
@@ -62,15 +44,16 @@ const CSS = `
 
 export default function Screen() {
   const navigate = useNavigate();
-  const [shelves, setShelves] = React.useState(INITIAL_SHELVES);
+  // Only ever the shelves the server returns for the signed-in caller: AC-012.
+  const [shelves, setShelves] = React.useState([]);
   const [name, setName] = React.useState("");
   const [createError, setCreateError] = React.useState("");
   const [notice, setNotice] = React.useState(null);
   const [panel, setPanel] = React.useState(null);
   const [renameValue, setRenameValue] = React.useState("");
   const [renameError, setRenameError] = React.useState("");
-  const [listState, setListState] = React.useState("ready");
-  const [synced, setSynced] = React.useState("4 minutes ago");
+  const [listState, setListState] = React.useState("loading");
+  const [synced, setSynced] = React.useState("");
   const [leaving, setLeaving] = React.useState(false);
 
   const timers = React.useRef([]);
@@ -85,6 +68,26 @@ export default function Screen() {
   const after = (ms, fn) => {
     timers.current.push(setTimeout(fn, ms));
   };
+
+  const loadShelves = React.useCallback(async () => {
+    setListState("loading");
+    try {
+      const { data, error } = await api.GET("/shelves");
+      if (error) {
+        setListState("error");
+        return;
+      }
+      setShelves((data?.shelves ?? []).map((s) => ({ id: s.id, name: s.name })));
+      setListState("ready");
+      setSynced("just now");
+    } catch {
+      setListState("error");
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadShelves();
+  }, [loadShelves]);
 
   const checkName = (value, exceptId) => {
     const v = value.trim();
@@ -107,8 +110,6 @@ export default function Screen() {
     const fresh = {
       id: "shf_" + (9100 + shelves.length),
       name: name.trim(),
-      books: 0,
-      read: 0,
       created: TODAY,
     };
     setShelves([fresh, ...shelves]);
@@ -139,17 +140,13 @@ export default function Screen() {
     setShelves(shelves.filter((s) => s.id !== panel.id));
     setNotice({
       tone: "ok",
-      text: "Shelf “" + gone.name + "” deleted, along with its " + gone.books + " books.",
+      text: "Shelf “" + gone.name + "” deleted.",
     });
     setPanel(null);
   };
 
   const refresh = () => {
-    setListState("loading");
-    after(700, () => {
-      setListState("ready");
-      setSynced("just now");
-    });
+    loadShelves();
   };
 
   const signOut = async () => {
@@ -174,17 +171,9 @@ export default function Screen() {
   };
 
   const target = panel ? shelves.find((s) => s.id === panel.id) : null;
-  const totalBooks = shelves.reduce((sum, s) => sum + s.books, 0);
   const items = shelves.map((s) => ({
     id: s.id,
     title: s.name,
-    subtitle:
-      s.books === 0 ? "No books yet" : s.read + " read, " + (s.books - s.read) + " not read",
-    meta: "Created " + s.created,
-    badge:
-      s.books >= MAX_BOOKS_PER_SHELF
-        ? "Full, " + s.books + " of " + MAX_BOOKS_PER_SHELF
-        : s.books + (s.books === 1 ? " book" : " books"),
   }));
   const resolvedState =
     listState !== "ready" ? listState : shelves.length === 0 ? "empty" : "ready";
@@ -227,7 +216,7 @@ export default function Screen() {
               className="mt-[7px]"
               style={{ fontSize: 15, color: MUTED, fontVariantNumeric: "tabular-nums" }}
             >
-              {shelves.length} shelves, {totalBooks} books. Private to {ACCOUNT_EMAIL}.
+              {shelves.length} shelves. Private to {ACCOUNT_EMAIL}.
             </p>
           </div>
           <Button
@@ -399,7 +388,7 @@ export default function Screen() {
                   Delete “{target.name}”?
                 </h2>
                 <p className="mt-[7px]" style={{ fontSize: 15, color: MUTED }}>
-                  The shelf goes, and so do the {target.books} books on it. This cannot be undone.
+                  The shelf and its books go. This cannot be undone.
                 </p>
                 <div className="mt-[16px] flex flex-wrap gap-[7px]">
                   <Button
@@ -410,7 +399,7 @@ export default function Screen() {
                     style={darkButton}
                   >
                     <Trash className="mr-[7px] inline h-4 w-4 align-[-2px]" aria-hidden="true" />
-                    Delete shelf and {target.books} books
+                    Delete shelf
                   </Button>
                   <Button
                     type="button"
@@ -433,7 +422,7 @@ export default function Screen() {
             </h2>
             <p className="flex items-center gap-[7px]" style={{ fontSize: 15, color: MUTED }}>
               <Clock className="h-4 w-4" aria-hidden="true" />
-              <span>Synced {synced}</span>
+              <span>{synced ? "Synced " + synced : ""}</span>
               <Button
                 type="button"
                 onClick={refresh}
@@ -471,7 +460,7 @@ export default function Screen() {
                   setPanel({ mode: "delete", id: item.id });
                 }
               }}
-              onItemClick={() => navigate("shelf-detail")}
+              onItemClick={(item) => navigate("shelf-detail/" + item.id)}
             />
           </div>
         </section>
@@ -481,9 +470,8 @@ export default function Screen() {
             <Separator />
           </div>
           <p className="mt-[16px]" style={{ fontSize: 15, color: MUTED }}>
-            book react express keeps every shelf to one account, yours. A shelf holds up to{" "}
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>{MAX_BOOKS_PER_SHELF}</span> books.
-            We send no email and charge nothing, so there is no reset link and no bill.
+            book react express keeps every shelf to one account, yours. We send no email and charge
+            nothing, so there is no reset link and no bill.
           </p>
         </footer>
       </div>

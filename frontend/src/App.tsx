@@ -85,6 +85,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Shell />}>
           <Route path="/shelves" element={<Shelves />} />
+          <Route path="/shelf-detail/:shelfId" element={<ShelfDetail />} />
           <Route path="/shelf-detail" element={<ShelfDetail />} />
         </Route>
       </Route>

@@ -69,3 +69,43 @@ export const SignoutOut = z
   })
   .openapi("SignoutOut");
 export type SignoutOut = z.infer<typeof SignoutOut>;
+
+/** One of the caller's own shelves, as listed by GET /shelves. */
+export const ShelfOut = z
+  .object({
+    id: z.string().openapi({ example: "shelf-alice-1" }),
+    name: z.string().openapi({ example: "Fiction" }),
+  })
+  .openapi("ShelfOut");
+export type ShelfOut = z.infer<typeof ShelfOut>;
+
+/** Response body of GET /shelves: the caller's own shelves. */
+export const ShelvesListOut = z
+  .object({
+    shelves: z.array(ShelfOut),
+  })
+  .openapi("ShelvesListOut");
+export type ShelvesListOut = z.infer<typeof ShelvesListOut>;
+
+/** Whether a book has been read. */
+export const ReadStatus = z.enum(["read", "not-read"]).openapi("ReadStatus");
+export type ReadStatus = z.infer<typeof ReadStatus>;
+
+/** One book on one of the caller's own shelves. */
+export const BookOut = z
+  .object({
+    id: z.string().openapi({ example: "book-alice-1" }),
+    title: z.string().openapi({ example: "Dune" }),
+    author: z.string().openapi({ example: "Frank Herbert" }),
+    status: ReadStatus,
+  })
+  .openapi("BookOut");
+export type BookOut = z.infer<typeof BookOut>;
+
+/** Response body of GET /shelves/:shelfId/books: the shelf's books, newest-first. */
+export const BooksListOut = z
+  .object({
+    books: z.array(BookOut),
+  })
+  .openapi("BooksListOut");
+export type BooksListOut = z.infer<typeof BooksListOut>;

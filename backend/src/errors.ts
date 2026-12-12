@@ -38,3 +38,10 @@ export const NOT_SIGNED_IN: ErrorCode = {
   code: "not_signed_in",
   message: "You must be signed in.",
 };
+
+/** The shelf does not exist, or exists but was created by someone else. */
+export const SHELF_NOT_FOUND: ErrorCode = {
+  status: 404,
+  code: "shelf_not_found",
+  message: "Shelf not found.",
+};

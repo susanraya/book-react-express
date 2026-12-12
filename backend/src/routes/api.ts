@@ -8,16 +8,25 @@
  */
 import { Router } from "express";
 
-import { AuthUserOut, ErrorOut, SigninIn, SigninOut, SignoutOut } from "../api-models.js";
+import {
+  AuthUserOut,
+  BooksListOut,
+  ErrorOut,
+  ShelvesListOut,
+  SigninIn,
+  SigninOut,
+  SignoutOut,
+} from "../api-models.js";
 import {
   bearerToken,
   findUserBySessionToken,
   requireAuth,
   revokeSession,
 } from "../auth/session-service.js";
-import { NOT_SIGNED_IN, SIGNIN_FAILED } from "../errors.js";
+import { NOT_SIGNED_IN, SHELF_NOT_FOUND, SIGNIN_FAILED } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { signin } from "../services/authService.js";
+import { listBooksForShelf, listShelves } from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
@@ -127,10 +136,28 @@ registry.registerPath({
   path: "/shelves",
   operationId: "get_shelves",
   summary: "List the caller's own shelves.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The caller's own shelves.",
+      content: { "application/json": { schema: ShelvesListOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.get("/shelves", requireAuth, (_req, res) => {
-  res.json(notImplemented("GET /shelves"));
+router.get("/shelves", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const shelves = await listShelves(user.email);
+  res.status(200).json({ shelves });
 });
 
 /** Create a shelf. Name required, max 100 chars, unique per person. */
@@ -176,10 +203,38 @@ registry.registerPath({
   operationId: "get_shelves_shelfid_books",
   summary:
     "List books on a shelf the caller owns, newest-first, with title, author and read status.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The shelf's books, newest-first.",
+      content: { "application/json": { schema: BooksListOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [SHELF_NOT_FOUND.status]: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.get("/shelves/:shelfId/books", requireAuth, (_req, res) => {
-  res.json(notImplemented("GET /shelves/:shelfId/books"));
+router.get("/shelves/:shelfId/books", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const result = await listBooksForShelf(user.email, req.params.shelfId);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(200).json({ books: result.value });
 });
 
 /** Add a book to a shelf the caller owns. Title and author required; refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read. */

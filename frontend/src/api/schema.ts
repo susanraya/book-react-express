@@ -173,6 +173,29 @@ export interface components {
             /** @example true */
             signedOut: boolean;
         };
+        ShelvesListOut: {
+            shelves: components["schemas"]["ShelfOut"][];
+        };
+        ShelfOut: {
+            /** @example shelf-alice-1 */
+            id: string;
+            /** @example Fiction */
+            name: string;
+        };
+        BooksListOut: {
+            books: components["schemas"]["BookOut"][];
+        };
+        BookOut: {
+            /** @example book-alice-1 */
+            id: string;
+            /** @example Dune */
+            title: string;
+            /** @example Frank Herbert */
+            author: string;
+            status: components["schemas"]["ReadStatus"];
+        };
+        /** @enum {string} */
+        ReadStatus: "read" | "not-read";
         SignupOut: {
             user: components["schemas"]["AuthUserOut"];
             /** @example a1b2c3d4e5f6 */
@@ -293,15 +316,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description The caller's own shelves. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShelvesListOut"];
+                };
+            };
+            /** @description You must be signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -381,15 +411,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description The shelf's books, newest-first. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["BooksListOut"];
+                };
+            };
+            /** @description You must be signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Shelf not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

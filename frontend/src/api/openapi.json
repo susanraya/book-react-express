@@ -80,6 +80,84 @@
           "signedOut"
         ]
       },
+      "ShelvesListOut": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShelfOut"
+            }
+          }
+        },
+        "required": [
+          "shelves"
+        ]
+      },
+      "ShelfOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "shelf-alice-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "BooksListOut": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookOut"
+            }
+          }
+        },
+        "required": [
+          "books"
+        ]
+      },
+      "BookOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "book-alice-1"
+          },
+          "title": {
+            "type": "string",
+            "example": "Dune"
+          },
+          "author": {
+            "type": "string",
+            "example": "Frank Herbert"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReadStatus"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "author",
+          "status"
+        ]
+      },
+      "ReadStatus": {
+        "type": "string",
+        "enum": [
+          "read",
+          "not-read"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -216,14 +294,21 @@
         "summary": "List the caller's own shelves.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The caller's own shelves.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/ShelvesListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -296,14 +381,31 @@
         "summary": "List books on a shelf the caller owns, newest-first, with title, author and read status.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The shelf's books, newest-first.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/BooksListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
