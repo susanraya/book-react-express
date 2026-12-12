@@ -7,7 +7,7 @@ import Screen from "./ShelfDetail";
 import { api } from "@/api/client";
 
 vi.mock("@/api/client", () => ({
-  api: { GET: vi.fn() },
+  api: { GET: vi.fn(), PATCH: vi.fn(), DELETE: vi.fn() },
 }));
 
 function renderScreen(shelfId = "shelf-mine-1") {
@@ -56,6 +56,8 @@ function mockApi({
 describe("ShelfDetail screen", () => {
   beforeEach(() => {
     vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
   });
 
   it("[AC-013] fetches the shelf's own books from GET /shelves/:shelfId/books and shows only those", async () => {
@@ -122,5 +124,71 @@ describe("ShelfDetail screen", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
     await waitFor(() => expect(screen.getAllByText("Flights").length).toBeGreaterThan(0));
+  });
+
+  it("[AC-015] does not show or change the book when marking it read returns not-found", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      books: [{ id: "bk_1", title: "The Employees", author: "Olga Ravn", status: "not-read" }],
+    });
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: undefined,
+      error: { code: "not_found", message: "Book not found." },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    renderScreen("shelf-mine-1");
+
+    const toggle = await screen.findByRole("checkbox", { name: "Read The Employees" });
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(api.PATCH).toHaveBeenCalledWith("/books/bk_1", { body: { read: true } }),
+    );
+    // Never shown or changed: the book is dropped from this shelf's own list.
+    await waitFor(() => expect(screen.queryByText("The Employees")).not.toBeInTheDocument());
+  });
+
+  it("[AC-015] does not show or change the book when deleting it returns not-found", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      books: [{ id: "bk_1", title: "The Employees", author: "Olga Ravn", status: "not-read" }],
+    });
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: undefined,
+      error: { code: "not_found", message: "Book not found." },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    renderScreen("shelf-mine-1");
+
+    await screen.findAllByText("The Employees");
+    await user.click(screen.getByRole("button", { name: "Delete The Employees" }));
+    await user.click(screen.getByRole("button", { name: "Delete book" }));
+
+    await waitFor(() => expect(api.DELETE).toHaveBeenCalledWith("/books/bk_1"));
+    expect(screen.queryByText("The Employees")).not.toBeInTheDocument();
+  });
+
+  it("[AC-015] marks the book read through the server when the request succeeds", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      books: [{ id: "bk_1", title: "The Employees", author: "Olga Ravn", status: "not-read" }],
+    });
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "bk_1", title: "The Employees", author: "Olga Ravn", status: "read" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen("shelf-mine-1");
+
+    const toggle = await screen.findByRole("checkbox", { name: "Read The Employees" });
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(api.PATCH).toHaveBeenCalledWith("/books/bk_1", { body: { read: true } }),
+    );
+    expect(await screen.findAllByText("Read")).not.toHaveLength(0);
   });
 });

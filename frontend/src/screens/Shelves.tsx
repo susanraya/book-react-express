@@ -121,7 +121,7 @@ export default function Screen() {
     });
   };
 
-  const handleRename = (event) => {
+  const handleRename = async (event) => {
     event.preventDefault();
     const problem = checkName(renameValue, panel.id);
     if (problem) {
@@ -129,20 +129,60 @@ export default function Screen() {
       return;
     }
     const before = shelves.find((s) => s.id === panel.id);
-    setShelves(shelves.map((s) => (s.id === panel.id ? { ...s, name: renameValue.trim() } : s)));
-    setNotice({ tone: "ok", text: "“" + before.name + "” is now “" + renameValue.trim() + "”." });
-    setPanel(null);
-    setRenameError("");
+    const trimmed = renameValue.trim();
+    const shelfId = panel.id;
+    try {
+      const { data, error } = await api.PATCH(`/shelves/${shelfId}`, {
+        body: { name: trimmed },
+      });
+      if (error) {
+        // Not-found: another person's shelf, or one already gone. It is never
+        // shown or changed here, just dropped from this list: AC-014.
+        setShelves((prev) => prev.filter((s) => s.id !== shelfId));
+        setNotice({
+          tone: "error",
+          text: "That shelf could not be found. It has been removed from your list.",
+        });
+        setPanel(null);
+        setRenameError("");
+        return;
+      }
+      const savedName = data?.name ?? trimmed;
+      setShelves((prev) => prev.map((s) => (s.id === shelfId ? { ...s, name: savedName } : s)));
+      setNotice({ tone: "ok", text: "“" + before.name + "” is now “" + savedName + "”." });
+      setPanel(null);
+      setRenameError("");
+    } catch {
+      setRenameError("The rename did not go through. Try again.");
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     const gone = shelves.find((s) => s.id === panel.id);
-    setShelves(shelves.filter((s) => s.id !== panel.id));
-    setNotice({
-      tone: "ok",
-      text: "Shelf “" + gone.name + "” deleted.",
-    });
-    setPanel(null);
+    const shelfId = panel.id;
+    try {
+      const { error } = await api.DELETE(`/shelves/${shelfId}`);
+      if (error) {
+        // Not-found: another person's shelf, or one already gone. It is never
+        // shown or changed here, just dropped from this list: AC-014.
+        setShelves((prev) => prev.filter((s) => s.id !== shelfId));
+        setNotice({
+          tone: "error",
+          text: "That shelf could not be found. It has been removed from your list.",
+        });
+        setPanel(null);
+        return;
+      }
+      setShelves((prev) => prev.filter((s) => s.id !== shelfId));
+      setNotice({
+        tone: "ok",
+        text: "Shelf “" + gone.name + "” deleted.",
+      });
+      setPanel(null);
+    } catch {
+      setNotice({ tone: "error", text: "The shelf could not be deleted. Try again." });
+      setPanel(null);
+    }
   };
 
   const refresh = () => {
@@ -295,11 +335,19 @@ export default function Screen() {
             className="bre-rise mt-[21px] flex items-start gap-[12px] p-[16px]"
             style={{ borderRadius: 10, border: "1px solid " + LINE, backgroundColor: SURFACE }}
           >
-            <CheckCircle
-              className="mt-[2px] h-5 w-5 shrink-0"
-              aria-hidden="true"
-              style={{ color: FG }}
-            />
+            {notice.tone === "error" ? (
+              <AlertCircle
+                className="mt-[2px] h-5 w-5 shrink-0"
+                aria-hidden="true"
+                style={{ color: FG }}
+              />
+            ) : (
+              <CheckCircle
+                className="mt-[2px] h-5 w-5 shrink-0"
+                aria-hidden="true"
+                style={{ color: FG }}
+              />
+            )}
             <p className="flex-1" style={{ fontSize: 15 }}>
               {notice.text}
             </p>

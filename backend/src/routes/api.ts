@@ -10,8 +10,14 @@ import { Router } from "express";
 
 import {
   AuthUserOut,
+  BookDeleteOut,
+  BookOut,
+  BookReadStatusIn,
   BooksListOut,
   ErrorOut,
+  ShelfDeleteOut,
+  ShelfOut,
+  ShelfRenameIn,
   ShelvesListOut,
   SigninIn,
   SigninOut,
@@ -23,10 +29,24 @@ import {
   requireAuth,
   revokeSession,
 } from "../auth/session-service.js";
-import { NOT_SIGNED_IN, SHELF_NOT_FOUND, SIGNIN_FAILED } from "../errors.js";
+import {
+  BOOK_NOT_FOUND,
+  BOOK_READ_STATUS_REQUIRED,
+  NOT_SIGNED_IN,
+  SHELF_NAME_REQUIRED,
+  SHELF_NOT_FOUND,
+  SIGNIN_FAILED,
+} from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
 import { signin } from "../services/authService.js";
-import { listBooksForShelf, listShelves } from "../shelves/service.js";
+import {
+  deleteBook,
+  deleteShelf,
+  listBooksForShelf,
+  listShelves,
+  renameShelf,
+  setBookReadStatus,
+} from "../shelves/service.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
@@ -178,10 +198,52 @@ registry.registerPath({
   path: "/shelves/:shelfId",
   operationId: "patch_shelves_shelfid",
   summary: "Rename a shelf the caller owns. Same name rules as create.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: ShelfRenameIn } } },
+  },
+  responses: {
+    200: {
+      description: "The shelf, renamed.",
+      content: { "application/json": { schema: ShelfOut } },
+    },
+    [SHELF_NAME_REQUIRED.status]: {
+      description: SHELF_NAME_REQUIRED.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [SHELF_NOT_FOUND.status]: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.patch("/shelves/:shelfId", requireAuth, (_req, res) => {
-  res.json(notImplemented("PATCH /shelves/:shelfId"));
+router.patch("/shelves/:shelfId", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const parsed = ShelfRenameIn.safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(SHELF_NAME_REQUIRED.status)
+      .json({ code: SHELF_NAME_REQUIRED.code, message: SHELF_NAME_REQUIRED.message });
+    return;
+  }
+  const result = await renameShelf(user.email, req.params.shelfId, parsed.data.name);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(200).json(result.value);
 });
 
 /** Delete a shelf the caller owns; its books are removed by cascade. */
@@ -190,10 +252,38 @@ registry.registerPath({
   path: "/shelves/:shelfId",
   operationId: "delete_shelves_shelfid",
   summary: "Delete a shelf the caller owns; its books are removed by cascade.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The shelf has been deleted.",
+      content: { "application/json": { schema: ShelfDeleteOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [SHELF_NOT_FOUND.status]: {
+      description: SHELF_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.delete("/shelves/:shelfId", requireAuth, (_req, res) => {
-  res.json(notImplemented("DELETE /shelves/:shelfId"));
+router.delete("/shelves/:shelfId", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const result = await deleteShelf(user.email, req.params.shelfId);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(200).json({ deleted: true });
 });
 
 /** List books on a shelf the caller owns, newest-first, with title, author and read status. */
@@ -256,10 +346,52 @@ registry.registerPath({
   path: "/books/:bookId",
   operationId: "patch_books_bookid",
   summary: "Mark a book the caller owns read or not-read.",
-  responses: stubResponses,
+  request: {
+    body: { content: { "application/json": { schema: BookReadStatusIn } } },
+  },
+  responses: {
+    200: {
+      description: "The book, with its read status updated.",
+      content: { "application/json": { schema: BookOut } },
+    },
+    [BOOK_READ_STATUS_REQUIRED.status]: {
+      description: BOOK_READ_STATUS_REQUIRED.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [BOOK_NOT_FOUND.status]: {
+      description: BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.patch("/books/:bookId", requireAuth, (_req, res) => {
-  res.json(notImplemented("PATCH /books/:bookId"));
+router.patch("/books/:bookId", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const parsed = BookReadStatusIn.safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(BOOK_READ_STATUS_REQUIRED.status)
+      .json({ code: BOOK_READ_STATUS_REQUIRED.code, message: BOOK_READ_STATUS_REQUIRED.message });
+    return;
+  }
+  const result = await setBookReadStatus(user.email, req.params.bookId, parsed.data.read);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(200).json(result.value);
 });
 
 /** Delete a book the caller owns. */
@@ -268,8 +400,36 @@ registry.registerPath({
   path: "/books/:bookId",
   operationId: "delete_books_bookid",
   summary: "Delete a book the caller owns.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The book has been deleted.",
+      content: { "application/json": { schema: BookDeleteOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+    [BOOK_NOT_FOUND.status]: {
+      description: BOOK_NOT_FOUND.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.delete("/books/:bookId", requireAuth, (_req, res) => {
-  res.json(notImplemented("DELETE /books/:bookId"));
+router.delete("/books/:bookId", requireAuth, async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
+  if (!user) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  const result = await deleteBook(user.email, req.params.bookId);
+  if (!result.ok) {
+    res
+      .status(result.error.status)
+      .json({ code: result.error.code, message: result.error.message });
+    return;
+  }
+  res.status(200).json({ deleted: true });
 });

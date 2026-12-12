@@ -45,3 +45,24 @@ export const SHELF_NOT_FOUND: ErrorCode = {
   code: "shelf_not_found",
   message: "Shelf not found.",
 };
+
+/** The book does not exist, or exists but was created by someone else. */
+export const BOOK_NOT_FOUND: ErrorCode = {
+  status: 404,
+  code: "book_not_found",
+  message: "Book not found.",
+};
+
+/** The request to rename a shelf did not include a name. */
+export const SHELF_NAME_REQUIRED: ErrorCode = {
+  status: 400,
+  code: "shelf_name_required",
+  message: "A shelf name is required.",
+};
+
+/** The request to change a book's read status did not include it. */
+export const BOOK_READ_STATUS_REQUIRED: ErrorCode = {
+  status: 400,
+  code: "book_read_status_required",
+  message: "A read status is required.",
+};

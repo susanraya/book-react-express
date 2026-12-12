@@ -109,3 +109,35 @@ export const BooksListOut = z
   })
   .openapi("BooksListOut");
 export type BooksListOut = z.infer<typeof BooksListOut>;
+
+/** Request body of PATCH /shelves/:shelfId: the shelf's new name. Same rules as create. */
+export const ShelfRenameIn = z
+  .object({
+    name: z.string().openapi({ example: "Fiction" }),
+  })
+  .openapi("ShelfRenameIn");
+export type ShelfRenameIn = z.infer<typeof ShelfRenameIn>;
+
+/** Response body of DELETE /shelves/:shelfId: confirms the shelf was deleted. */
+export const ShelfDeleteOut = z
+  .object({
+    deleted: z.boolean().openapi({ example: true }),
+  })
+  .openapi("ShelfDeleteOut");
+export type ShelfDeleteOut = z.infer<typeof ShelfDeleteOut>;
+
+/** Request body of PATCH /books/:bookId: whether the book is now read. */
+export const BookReadStatusIn = z
+  .object({
+    read: z.boolean().openapi({ example: true }),
+  })
+  .openapi("BookReadStatusIn");
+export type BookReadStatusIn = z.infer<typeof BookReadStatusIn>;
+
+/** Response body of DELETE /books/:bookId: confirms the book was deleted. */
+export const BookDeleteOut = z
+  .object({
+    deleted: z.boolean().openapi({ example: true }),
+  })
+  .openapi("BookDeleteOut");
+export type BookDeleteOut = z.infer<typeof BookDeleteOut>;

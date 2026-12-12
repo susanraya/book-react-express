@@ -8,10 +8,14 @@ import { and, desc, eq } from "drizzle-orm";
 
 import type { BookOut, ShelfOut } from "../api-models.js";
 import { db } from "../db.js";
-import { ErrorCode, SHELF_NOT_FOUND } from "../errors.js";
+import { BOOK_NOT_FOUND, ErrorCode, SHELF_NOT_FOUND } from "../errors.js";
 import { books, shelves, users } from "../schema.js";
 
 export type BooksForShelfResult = { ok: true; value: BookOut[] } | { ok: false; error: ErrorCode };
+export type ShelfResult = { ok: true; value: ShelfOut } | { ok: false; error: ErrorCode };
+export type ShelfDeleteResult = { ok: true } | { ok: false; error: ErrorCode };
+export type BookResult = { ok: true; value: BookOut } | { ok: false; error: ErrorCode };
+export type BookDeleteResult = { ok: true } | { ok: false; error: ErrorCode };
 
 /** The signed-in caller's own shelves; a shelf created by anyone else is never included. */
 export async function listShelves(ownerEmail: string): Promise<ShelfOut[]> {
@@ -55,4 +59,110 @@ export async function listBooksForShelf(
     .orderBy(desc(books.createdAt));
 
   return { ok: true, value: rows as BookOut[] };
+}
+
+/**
+ * Renames one of the caller's own shelves. A shelf that does not exist, or exists but
+ * belongs to someone else, answers not-found and is left unchanged (NFR-001).
+ */
+export async function renameShelf(
+  ownerEmail: string,
+  shelfId: string,
+  name: string,
+): Promise<ShelfResult> {
+  const database = await db();
+  const owned = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .innerJoin(users, eq(shelves.ownerId, users.id))
+    .where(and(eq(shelves.id, shelfId), eq(users.email, ownerEmail)))
+    .limit(1);
+  if (owned.length === 0) {
+    return { ok: false, error: SHELF_NOT_FOUND };
+  }
+
+  await database.update(shelves).set({ name }).where(eq(shelves.id, shelfId));
+  return { ok: true, value: { id: shelfId, name } };
+}
+
+/**
+ * Deletes one of the caller's own shelves, its books removed by cascade. A shelf that
+ * does not exist, or exists but belongs to someone else, answers not-found and is left
+ * unchanged (NFR-001).
+ */
+export async function deleteShelf(ownerEmail: string, shelfId: string): Promise<ShelfDeleteResult> {
+  const database = await db();
+  const owned = await database
+    .select({ id: shelves.id })
+    .from(shelves)
+    .innerJoin(users, eq(shelves.ownerId, users.id))
+    .where(and(eq(shelves.id, shelfId), eq(users.email, ownerEmail)))
+    .limit(1);
+  if (owned.length === 0) {
+    return { ok: false, error: SHELF_NOT_FOUND };
+  }
+
+  await database.delete(books).where(eq(books.shelfId, shelfId));
+  await database.delete(shelves).where(eq(shelves.id, shelfId));
+  return { ok: true };
+}
+
+/**
+ * The id of the shelf that holds one book, when that shelf belongs to the caller. A
+ * book is only ever reached through the shelf it is on, so it is as private as that
+ * shelf: not found for anyone else, same as a book that does not exist at all.
+ */
+async function ownedBookShelfId(
+  database: Awaited<ReturnType<typeof db>>,
+  ownerEmail: string,
+  bookId: string,
+): Promise<string | undefined> {
+  const owned = await database
+    .select({ shelfId: books.shelfId })
+    .from(books)
+    .innerJoin(shelves, eq(books.shelfId, shelves.id))
+    .innerJoin(users, eq(shelves.ownerId, users.id))
+    .where(and(eq(books.id, bookId), eq(users.email, ownerEmail)))
+    .limit(1);
+  return owned[0]?.shelfId;
+}
+
+/**
+ * Marks one of the caller's own books read or not-read. A book that does not exist, or
+ * exists but belongs to someone else, answers not-found and is left unchanged
+ * (NFR-001).
+ */
+export async function setBookReadStatus(
+  ownerEmail: string,
+  bookId: string,
+  read: boolean,
+): Promise<BookResult> {
+  const database = await db();
+  const shelfId = await ownedBookShelfId(database, ownerEmail, bookId);
+  if (!shelfId) {
+    return { ok: false, error: BOOK_NOT_FOUND };
+  }
+
+  const status = read ? "read" : "not-read";
+  await database.update(books).set({ status }).where(eq(books.id, bookId));
+  const [row] = await database
+    .select({ id: books.id, title: books.title, author: books.author, status: books.status })
+    .from(books)
+    .where(eq(books.id, bookId));
+  return { ok: true, value: row as BookOut };
+}
+
+/**
+ * Deletes one of the caller's own books. A book that does not exist, or exists but
+ * belongs to someone else, answers not-found and is left unchanged (NFR-001).
+ */
+export async function deleteBook(ownerEmail: string, bookId: string): Promise<BookDeleteResult> {
+  const database = await db();
+  const shelfId = await ownedBookShelfId(database, ownerEmail, bookId);
+  if (!shelfId) {
+    return { ok: false, error: BOOK_NOT_FOUND };
+  }
+
+  await database.delete(books).where(eq(books.id, bookId));
+  return { ok: true };
 }

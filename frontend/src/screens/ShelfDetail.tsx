@@ -102,21 +102,52 @@ export default function Screen() {
     setNotice({ kind: "ok", text: "Added " + title + " to " + (shelfName || "this shelf") + "." });
   };
 
-  const setRead = (book, next) => {
-    setBooks((prev) => prev.map((b) => (b.id === book.id ? { ...b, is_read: next } : b)));
-    setNotice({
-      kind: "ok",
-      text: book.title + (next ? " is marked read." : " is back to not read."),
-    });
+  const setRead = async (book, next) => {
+    try {
+      const { error } = await api.PATCH(`/books/${book.id}`, { body: { read: next } });
+      if (error) {
+        // Not-found: another person's book, or one already gone. It is never shown
+        // or changed here, just dropped from this shelf's own list: AC-015.
+        setBooks((prev) => prev.filter((b) => b.id !== book.id));
+        setNotice({
+          kind: "error",
+          text: "That book could not be found. It has been removed from this shelf.",
+        });
+        return;
+      }
+      setBooks((prev) => prev.map((b) => (b.id === book.id ? { ...b, is_read: next } : b)));
+      setNotice({
+        kind: "ok",
+        text: book.title + (next ? " is marked read." : " is back to not read."),
+      });
+    } catch {
+      setNotice({ kind: "error", text: "The change did not go through. Try again." });
+    }
   };
 
-  const removeBook = (book) => {
-    setBooks((prev) => prev.filter((b) => b.id !== book.id));
-    setConfirmId(null);
-    setNotice({
-      kind: "ok",
-      text: "Removed " + book.title + " from " + (shelfName || "this shelf") + ".",
-    });
+  const removeBook = async (book) => {
+    try {
+      const { error } = await api.DELETE(`/books/${book.id}`);
+      setConfirmId(null);
+      if (error) {
+        // Not-found: another person's book, or one already gone. It is never shown
+        // or changed here, just dropped from this shelf's own list: AC-015.
+        setBooks((prev) => prev.filter((b) => b.id !== book.id));
+        setNotice({
+          kind: "error",
+          text: "That book could not be found. It has been removed from this shelf.",
+        });
+        return;
+      }
+      setBooks((prev) => prev.filter((b) => b.id !== book.id));
+      setNotice({
+        kind: "ok",
+        text: "Removed " + book.title + " from " + (shelfName || "this shelf") + ".",
+      });
+    } catch {
+      setConfirmId(null);
+      setNotice({ kind: "error", text: "The book could not be deleted. Try again." });
+    }
   };
 
   const panelStyle = {
@@ -247,7 +278,11 @@ export default function Screen() {
               className="bre-panel flex items-center gap-3 px-6 py-3"
               style={{ ...pillStyle, backgroundColor: GLASS_SOFT }}
             >
-              <CheckCircle size={16} aria-hidden="true" />
+              {notice.kind === "error" ? (
+                <AlertCircle size={16} aria-hidden="true" />
+              ) : (
+                <CheckCircle size={16} aria-hidden="true" />
+              )}
               <p className="flex-1 text-[15px]">{notice.text}</p>
               <button
                 type="button"

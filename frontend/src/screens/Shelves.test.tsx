@@ -8,7 +8,7 @@ import { api } from "@/api/client";
 import { getSessionToken, setSessionToken } from "@/lib/api";
 
 vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn(), GET: vi.fn() },
+  api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn(), DELETE: vi.fn() },
 }));
 
 function renderScreen() {
@@ -35,6 +35,8 @@ describe("Shelves screen", () => {
   beforeEach(() => {
     vi.mocked(api.POST).mockReset();
     vi.mocked(api.GET).mockReset();
+    vi.mocked(api.PATCH).mockReset();
+    vi.mocked(api.DELETE).mockReset();
     mockShelves([]);
     window.localStorage.clear();
   });
@@ -136,5 +138,78 @@ describe("Shelves screen", () => {
     await user.click(item);
 
     expect(await screen.findByText("Shelf detail screen")).toBeInTheDocument();
+  });
+
+  it("[AC-014] does not show or change the shelf when renaming returns not-found", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([{ id: "shelf-not-mine", name: "Someone else's shelf" }]);
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: undefined,
+      error: { code: "not_found", message: "Shelf not found." },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    renderScreen();
+
+    const item = await screen.findByText("Someone else's shelf");
+    await user.click(screen.getByRole("button", { name: "Rename Someone else's shelf" }));
+    const input = screen.getByLabelText("New name");
+    await user.clear(input);
+    await user.type(input, "Mine now");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+
+    await waitFor(() =>
+      expect(api.PATCH).toHaveBeenCalledWith("/shelves/shelf-not-mine", {
+        body: { name: "Mine now" },
+      }),
+    );
+    // The shelf is neither shown nor changed: it disappears rather than being renamed.
+    expect(screen.queryByText("Someone else's shelf")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mine now")).not.toBeInTheDocument();
+    expect(item).not.toBeInTheDocument();
+  });
+
+  it("[AC-014] does not show or change the shelf when deleting returns not-found", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([{ id: "shelf-not-mine", name: "Someone else's shelf" }]);
+    vi.mocked(api.DELETE).mockResolvedValue({
+      data: undefined,
+      error: { code: "not_found", message: "Shelf not found." },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    renderScreen();
+
+    await screen.findByText("Someone else's shelf");
+    await user.click(screen.getByRole("button", { name: "Delete Someone else's shelf" }));
+    await user.click(screen.getByRole("button", { name: "Delete shelf" }));
+
+    await waitFor(() => expect(api.DELETE).toHaveBeenCalledWith("/shelves/shelf-not-mine"));
+    expect(screen.queryByText("Someone else's shelf")).not.toBeInTheDocument();
+  });
+
+  it("[AC-014] renames the shelf shown in the list when renaming succeeds", async () => {
+    const user = userEvent.setup();
+    setSessionToken(crypto.randomUUID());
+    mockShelves([{ id: "shelf-mine-1", name: "Old name" }]);
+    vi.mocked(api.PATCH).mockResolvedValue({
+      data: { id: "shelf-mine-1", name: "New name" },
+      error: undefined,
+      response: new Response(),
+    } as never);
+
+    renderScreen();
+
+    await screen.findByText("Old name");
+    await user.click(screen.getByRole("button", { name: "Rename Old name" }));
+    const input = screen.getByLabelText("New name");
+    await user.clear(input);
+    await user.type(input, "New name");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+
+    expect(await screen.findByText("New name")).toBeInTheDocument();
+    expect(screen.queryByText("Old name")).not.toBeInTheDocument();
   });
 });
