@@ -169,6 +169,10 @@ export interface components {
             /** @example Passw0rd!1 */
             password: string;
         };
+        SignoutOut: {
+            /** @example true */
+            signedOut: boolean;
+        };
         SignupOut: {
             user: components["schemas"]["AuthUserOut"];
             /** @example a1b2c3d4e5f6 */
@@ -231,15 +235,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Not implemented yet */
+            /** @description The session has been ended. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["SignoutOut"];
+                };
+            };
+            /** @description You must be signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

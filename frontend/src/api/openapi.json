@@ -68,6 +68,18 @@
           "password"
         ]
       },
+      "SignoutOut": {
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "signedOut"
+        ]
+      },
       "SignupOut": {
         "type": "object",
         "properties": {
@@ -148,14 +160,21 @@
         "summary": "End the current session by revoking the token server-side.",
         "responses": {
           "200": {
-            "description": "Not implemented yet",
+            "description": "The session has been ended.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/SignoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }

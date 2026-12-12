@@ -61,3 +61,11 @@ export const SigninOut = z
   })
   .openapi("SigninOut");
 export type SigninOut = z.infer<typeof SigninOut>;
+
+/** Response body of POST /auth/signout: confirms the session was ended. */
+export const SignoutOut = z
+  .object({
+    signedOut: z.boolean().openapi({ example: true }),
+  })
+  .openapi("SignoutOut");
+export type SignoutOut = z.infer<typeof SignoutOut>;

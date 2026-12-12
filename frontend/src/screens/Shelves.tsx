@@ -6,6 +6,8 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { clearSessionToken } from "@/lib/api";
+import { api } from "@/api/client";
 import { DataList } from "@/blocks";
 
 const { Button, Input, Label, Separator } = UI;
@@ -150,9 +152,18 @@ export default function Screen() {
     });
   };
 
-  const signOut = () => {
+  const signOut = async () => {
     setLeaving(true);
-    after(450, () => navigate("sign-in"));
+    try {
+      await api.POST("/auth/signout");
+    } catch {
+      // Fall through: the session still ends locally below.
+    } finally {
+      // The session ends locally even if the request fails: no one using this
+      // browser afterwards should be able to reach the data behind it.
+      clearSessionToken();
+      navigate("sign-in");
+    }
   };
 
   const onPanelKeyDown = (event) => {

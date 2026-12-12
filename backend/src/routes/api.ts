@@ -8,10 +8,16 @@
  */
 import { Router } from "express";
 
-import { AuthUserOut, ErrorOut, SigninIn, SigninOut } from "../api-models.js";
+import { AuthUserOut, ErrorOut, SigninIn, SigninOut, SignoutOut } from "../api-models.js";
+import {
+  bearerToken,
+  findUserBySessionToken,
+  requireAuth,
+  revokeSession,
+} from "../auth/session-service.js";
 import { NOT_SIGNED_IN, SIGNIN_FAILED } from "../errors.js";
 import { registry, stubResponses } from "../openapi.js";
-import { findUserBySessionToken, signin } from "../services/authService.js";
+import { signin } from "../services/authService.js";
 import { notImplemented } from "../stubs.js";
 
 export const router = Router();
@@ -63,10 +69,27 @@ registry.registerPath({
   path: "/auth/signout",
   operationId: "post_auth_signout",
   summary: "End the current session by revoking the token server-side.",
-  responses: stubResponses,
+  responses: {
+    200: {
+      description: "The session has been ended.",
+      content: { "application/json": { schema: SignoutOut } },
+    },
+    [NOT_SIGNED_IN.status]: {
+      description: NOT_SIGNED_IN.message,
+      content: { "application/json": { schema: ErrorOut } },
+    },
+  },
 });
-router.post("/auth/signout", (_req, res) => {
-  res.json(notImplemented("POST /auth/signout"));
+router.post("/auth/signout", async (req, res) => {
+  const token = bearerToken(req.header("authorization"));
+  const ended = await revokeSession(token);
+  if (!ended) {
+    res
+      .status(NOT_SIGNED_IN.status)
+      .json({ code: NOT_SIGNED_IN.code, message: NOT_SIGNED_IN.message });
+    return;
+  }
+  res.status(200).json({ signedOut: true });
 });
 
 /** Return the signed-in user, used by the SPA to confirm a live session. */
@@ -87,9 +110,8 @@ registry.registerPath({
   },
 });
 router.get("/auth/me", async (req, res) => {
-  const header = req.header("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
-  const user = token ? await findUserBySessionToken(token) : undefined;
+  const token = bearerToken(req.header("authorization"));
+  const user = await findUserBySessionToken(token);
   if (!user) {
     res
       .status(NOT_SIGNED_IN.status)
@@ -107,7 +129,7 @@ registry.registerPath({
   summary: "List the caller's own shelves.",
   responses: stubResponses,
 });
-router.get("/shelves", (_req, res) => {
+router.get("/shelves", requireAuth, (_req, res) => {
   res.json(notImplemented("GET /shelves"));
 });
 
@@ -119,7 +141,7 @@ registry.registerPath({
   summary: "Create a shelf. Name required, max 100 chars, unique per person.",
   responses: stubResponses,
 });
-router.post("/shelves", (_req, res) => {
+router.post("/shelves", requireAuth, (_req, res) => {
   res.json(notImplemented("POST /shelves"));
 });
 
@@ -131,7 +153,7 @@ registry.registerPath({
   summary: "Rename a shelf the caller owns. Same name rules as create.",
   responses: stubResponses,
 });
-router.patch("/shelves/:shelfId", (_req, res) => {
+router.patch("/shelves/:shelfId", requireAuth, (_req, res) => {
   res.json(notImplemented("PATCH /shelves/:shelfId"));
 });
 
@@ -143,7 +165,7 @@ registry.registerPath({
   summary: "Delete a shelf the caller owns; its books are removed by cascade.",
   responses: stubResponses,
 });
-router.delete("/shelves/:shelfId", (_req, res) => {
+router.delete("/shelves/:shelfId", requireAuth, (_req, res) => {
   res.json(notImplemented("DELETE /shelves/:shelfId"));
 });
 
@@ -156,7 +178,7 @@ registry.registerPath({
     "List books on a shelf the caller owns, newest-first, with title, author and read status.",
   responses: stubResponses,
 });
-router.get("/shelves/:shelfId/books", (_req, res) => {
+router.get("/shelves/:shelfId/books", requireAuth, (_req, res) => {
   res.json(notImplemented("GET /shelves/:shelfId/books"));
 });
 
@@ -169,7 +191,7 @@ registry.registerPath({
     "Add a book to a shelf the caller owns. Title and author required; refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read.",
   responses: stubResponses,
 });
-router.post("/shelves/:shelfId/books", (_req, res) => {
+router.post("/shelves/:shelfId/books", requireAuth, (_req, res) => {
   res.json(notImplemented("POST /shelves/:shelfId/books"));
 });
 
@@ -181,7 +203,7 @@ registry.registerPath({
   summary: "Mark a book the caller owns read or not-read.",
   responses: stubResponses,
 });
-router.patch("/books/:bookId", (_req, res) => {
+router.patch("/books/:bookId", requireAuth, (_req, res) => {
   res.json(notImplemented("PATCH /books/:bookId"));
 });
 
@@ -193,6 +215,6 @@ registry.registerPath({
   summary: "Delete a book the caller owns.",
   responses: stubResponses,
 });
-router.delete("/books/:bookId", (_req, res) => {
+router.delete("/books/:bookId", requireAuth, (_req, res) => {
   res.json(notImplemented("DELETE /books/:bookId"));
 });
