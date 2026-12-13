@@ -1,0 +1,726 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "book react express",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "SigninOut": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserOut"
+          },
+          "sessionToken": {
+            "type": "string",
+            "example": "a1b2c3d4e5f6"
+          }
+        },
+        "required": [
+          "user",
+          "sessionToken"
+        ]
+      },
+      "AuthUserOut": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "alice.new@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ErrorOut": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "email_already_in_use"
+          },
+          "message": {
+            "type": "string",
+            "example": "This email is already in use."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "SigninIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "mia@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Passw0rd!1"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignoutOut": {
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "signedOut"
+        ]
+      },
+      "ShelvesListOut": {
+        "type": "object",
+        "properties": {
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShelfOut"
+            }
+          }
+        },
+        "required": [
+          "shelves"
+        ]
+      },
+      "ShelfOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "shelf-alice-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ShelfIn": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ShelfRenameIn": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Fiction"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ShelfDeleteOut": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
+      "BooksListOut": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookOut"
+            }
+          }
+        },
+        "required": [
+          "books"
+        ]
+      },
+      "BookOut": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "book-alice-1"
+          },
+          "title": {
+            "type": "string",
+            "example": "Dune"
+          },
+          "author": {
+            "type": "string",
+            "example": "Frank Herbert"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReadStatus"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "author",
+          "status"
+        ]
+      },
+      "ReadStatus": {
+        "type": "string",
+        "enum": [
+          "read",
+          "not-read"
+        ]
+      },
+      "BookReadStatusIn": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "read"
+        ]
+      },
+      "BookDeleteOut": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
+      "SignupOut": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserOut"
+          },
+          "sessionToken": {
+            "type": "string",
+            "example": "a1b2c3d4e5f6"
+          }
+        },
+        "required": [
+          "user",
+          "sessionToken"
+        ]
+      },
+      "SignupIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "alice.new@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "StrongPass!23"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/auth/signin": {
+      "post": {
+        "operationId": "post_auth_signin",
+        "summary": "Sign in with email and password. Failure message does not reveal which field was wrong.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SigninIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SigninOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in failed. Check your email and password and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signout": {
+      "post": {
+        "operationId": "post_auth_signout",
+        "summary": "End the current session by revoking the token server-side.",
+        "responses": {
+          "200": {
+            "description": "The session has been ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignoutOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "get_auth_me",
+        "summary": "Return the signed-in user, used by the SPA to confirm a live session.",
+        "responses": {
+          "200": {
+            "description": "The signed-in user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelves": {
+      "get": {
+        "operationId": "get_shelves",
+        "summary": "List the caller's own shelves.",
+        "responses": {
+          "200": {
+            "description": "The caller's own shelves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelvesListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_shelves",
+        "summary": "Create a shelf. Name required, max 100 chars, unique per person.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShelfIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The shelf has been created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A shelf name is required. A shelf name may be at most 100 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "You already have a shelf with this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelves/:shelfId": {
+      "patch": {
+        "operationId": "patch_shelves_shelfid",
+        "summary": "Rename a shelf the caller owns. Same name rules as create.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShelfRenameIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The shelf, renamed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A shelf name is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_shelves_shelfid",
+        "summary": "Delete a shelf the caller owns; its books are removed by cascade.",
+        "responses": {
+          "200": {
+            "description": "The shelf has been deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfDeleteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelves/:shelfId/books": {
+      "get": {
+        "operationId": "get_shelves_shelfid_books",
+        "summary": "List books on a shelf the caller owns, newest-first, with title, author and read status.",
+        "responses": {
+          "200": {
+            "description": "The shelf's books, newest-first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BooksListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shelf not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_shelves_shelfid_books",
+        "summary": "Add a book to a shelf the caller owns. Title and author required; refused with shelf-is-full at MAX_BOOKS_PER_SHELF; starts not-read.",
+        "responses": {
+          "200": {
+            "description": "Not implemented yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/books/:bookId": {
+      "patch": {
+        "operationId": "patch_books_bookid",
+        "summary": "Mark a book the caller owns read or not-read.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookReadStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The book, with its read status updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A read status is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Book not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_books_bookid",
+        "summary": "Delete a book the caller owns.",
+        "responses": {
+          "200": {
+            "description": "The book has been deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDeleteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "You must be signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Book not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "operationId": "post_auth_signup",
+        "summary": "Create an account and start a session. Rejects blank fields (both required) and already-registered email (email already in use).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Both email and password are required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This email is already in use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

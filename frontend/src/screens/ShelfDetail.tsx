@@ -1,35 +1,20 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React from "react";
+import { useParams } from "react-router-dom";
 
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
 import { DataForm } from "@/blocks";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Switch, Badge, Separator, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Plus, Search, Check, X, Trash, Filter, ArrowLeft, AlertCircle, CheckCircle } = Icons;
 
 const MAX_BOOKS_PER_SHELF = 50;
-
-// Books older than the eight newest stay on the shelf but are not in this view.
-const OLDER = { count: 41, read: 23 };
-
-const SHELF = { id: "shf_2f8a", name: "Translated fiction", created_at: "14 March 2026" };
-
-const INITIAL_BOOKS = [
-  { id: "bk_91", title: "The Employees", author: "Olga Ravn", is_read: false, created_at: "11 Dec 2026" },
-  { id: "bk_88", title: "Kairos", author: "Jenny Erpenbeck", is_read: true, created_at: "9 Dec 2026" },
-  { id: "bk_85", title: "Flights", author: "Olga Tokarczuk", is_read: false, created_at: "7 Dec 2026" },
-  { id: "bk_80", title: "The Vegetarian", author: "Han Kang", is_read: true, created_at: "5 Dec 2026" },
-  { id: "bk_77", title: "Hurricane Season", author: "Fernanda Melchor", is_read: false, created_at: "2 Dec 2026" },
-  { id: "bk_71", title: "Convenience Store Woman", author: "Sayaka Murata", is_read: true, created_at: "28 Nov 2026" },
-  { id: "bk_66", title: "The Books of Jacob", author: "Olga Tokarczuk", is_read: false, created_at: "24 Nov 2026" },
-  { id: "bk_60", title: "Tomb of Sand", author: "Geetanjali Shree", is_read: true, created_at: "20 Nov 2026" },
-];
 
 const FG = brand.primaryColor;
 const MUTED = brand.neutralColor;
@@ -42,24 +27,56 @@ const SHADOW =
 
 export default function Screen() {
   const navigate = useNavigate();
-  const [books, setBooks] = React.useState(INITIAL_BOOKS);
+  const { shelfId } = useParams();
+  const [shelfName, setShelfName] = React.useState("");
+  // Only ever the books the server returns for this shelf: AC-013. A shelf that is not
+  // ours, or does not exist, never gets any of its books rendered here.
+  const [books, setBooks] = React.useState([]);
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState("all");
   const [panelOpen, setPanelOpen] = React.useState(false);
   const [confirmId, setConfirmId] = React.useState(null);
-  const [status, setStatus] = React.useState("ready");
-  const [reloads, setReloads] = React.useState(0);
+  const [status, setStatus] = React.useState("loading");
   const [notice, setNotice] = React.useState(null);
   const [freshId, setFreshId] = React.useState(null);
 
-  React.useEffect(() => {
-    if (status !== "loading") return undefined;
-    const t = setTimeout(() => setStatus(reloads % 2 === 0 ? "error" : "ready"), 750);
-    return () => clearTimeout(t);
-  }, [status, reloads]);
+  const load = React.useCallback(async () => {
+    if (!shelfId) {
+      setStatus("error");
+      return;
+    }
+    setStatus("loading");
+    try {
+      const [shelvesResult, booksResult] = await Promise.all([
+        api.GET("/shelves"),
+        api.GET(`/shelves/${shelfId}/books`),
+      ]);
+      if (booksResult.error) {
+        setStatus("error");
+        return;
+      }
+      const match = shelvesResult.data?.shelves?.find((s) => s.id === shelfId);
+      setShelfName(match ? match.name : "");
+      setBooks(
+        (booksResult.data?.books ?? []).map((b) => ({
+          id: b.id,
+          title: b.title,
+          author: b.author,
+          is_read: b.status === "read",
+        })),
+      );
+      setStatus("ready");
+    } catch {
+      setStatus("error");
+    }
+  }, [shelfId]);
 
-  const total = OLDER.count + books.length;
-  const readCount = OLDER.read + books.filter((b) => b.is_read).length;
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  const total = books.length;
+  const readCount = books.filter((b) => b.is_read).length;
   const isFull = total >= MAX_BOOKS_PER_SHELF;
 
   const q = query.trim().toLowerCase();
@@ -70,8 +87,7 @@ export default function Screen() {
   });
 
   const reload = () => {
-    setReloads((n) => n + 1);
-    setStatus("loading");
+    load();
   };
 
   const addBook = (values) => {
@@ -79,28 +95,59 @@ export default function Screen() {
     const author = (values.author || "").trim();
     if (!title || !author || isFull) return;
     const id = "bk_" + Math.random().toString(36).slice(2, 7);
-    setBooks((prev) => [
-      { id, title, author, is_read: false, created_at: "Just now" },
-      ...prev,
-    ]);
+    setBooks((prev) => [{ id, title, author, is_read: false }, ...prev]);
     setFreshId(id);
     setQuery("");
     setFilter("all");
-    setNotice({ kind: "ok", text: "Added " + title + " to " + SHELF.name + "." });
+    setNotice({ kind: "ok", text: "Added " + title + " to " + (shelfName || "this shelf") + "." });
   };
 
-  const setRead = (book, next) => {
-    setBooks((prev) => prev.map((b) => (b.id === book.id ? { ...b, is_read: next } : b)));
-    setNotice({
-      kind: "ok",
-      text: book.title + (next ? " is marked read." : " is back to not read."),
-    });
+  const setRead = async (book, next) => {
+    try {
+      const { error } = await api.PATCH(`/books/${book.id}`, { body: { read: next } });
+      if (error) {
+        // Not-found: another person's book, or one already gone. It is never shown
+        // or changed here, just dropped from this shelf's own list: AC-015.
+        setBooks((prev) => prev.filter((b) => b.id !== book.id));
+        setNotice({
+          kind: "error",
+          text: "That book could not be found. It has been removed from this shelf.",
+        });
+        return;
+      }
+      setBooks((prev) => prev.map((b) => (b.id === book.id ? { ...b, is_read: next } : b)));
+      setNotice({
+        kind: "ok",
+        text: book.title + (next ? " is marked read." : " is back to not read."),
+      });
+    } catch {
+      setNotice({ kind: "error", text: "The change did not go through. Try again." });
+    }
   };
 
-  const removeBook = (book) => {
-    setBooks((prev) => prev.filter((b) => b.id !== book.id));
-    setConfirmId(null);
-    setNotice({ kind: "ok", text: "Removed " + book.title + " from " + SHELF.name + "." });
+  const removeBook = async (book) => {
+    try {
+      const { error } = await api.DELETE(`/books/${book.id}`);
+      setConfirmId(null);
+      if (error) {
+        // Not-found: another person's book, or one already gone. It is never shown
+        // or changed here, just dropped from this shelf's own list: AC-015.
+        setBooks((prev) => prev.filter((b) => b.id !== book.id));
+        setNotice({
+          kind: "error",
+          text: "That book could not be found. It has been removed from this shelf.",
+        });
+        return;
+      }
+      setBooks((prev) => prev.filter((b) => b.id !== book.id));
+      setNotice({
+        kind: "ok",
+        text: "Removed " + book.title + " from " + (shelfName || "this shelf") + ".",
+      });
+    } catch {
+      setConfirmId(null);
+      setNotice({ kind: "error", text: "The book could not be deleted. Try again." });
+    }
   };
 
   const panelStyle = {
@@ -172,10 +219,10 @@ export default function Screen() {
               className="text-[28px] font-semibold leading-tight tracking-tight"
               style={{ fontFamily: brand.fontHeading }}
             >
-              {SHELF.name}
+              {shelfName || "This shelf"}
             </h1>
             <p className="mt-2 text-[15px]" style={{ color: MUTED }}>
-              Your shelf since {SHELF.created_at}. Newest book first.
+              Newest book first.
             </p>
           </div>
           <Button
@@ -215,7 +262,11 @@ export default function Screen() {
             <p className="mt-3 text-[13px]" style={{ color: MUTED }}>
               {isFull
                 ? "This shelf is full. Remove a book to make room for another."
-                : MAX_BOOKS_PER_SHELF - total + " place" + (MAX_BOOKS_PER_SHELF - total === 1 ? "" : "s") + " left on this shelf."}
+                : MAX_BOOKS_PER_SHELF -
+                  total +
+                  " place" +
+                  (MAX_BOOKS_PER_SHELF - total === 1 ? "" : "s") +
+                  " left on this shelf."}
             </p>
           </div>
         </section>
@@ -227,7 +278,11 @@ export default function Screen() {
               className="bre-panel flex items-center gap-3 px-6 py-3"
               style={{ ...pillStyle, backgroundColor: GLASS_SOFT }}
             >
-              <CheckCircle size={16} aria-hidden="true" />
+              {notice.kind === "error" ? (
+                <AlertCircle size={16} aria-hidden="true" />
+              ) : (
+                <CheckCircle size={16} aria-hidden="true" />
+              )}
               <p className="flex-1 text-[15px]">{notice.text}</p>
               <button
                 type="button"
@@ -254,8 +309,8 @@ export default function Screen() {
                 <div>
                   <p className="text-[15px] font-medium">This shelf is full</p>
                   <p className="mt-1 text-[15px]" style={{ color: MUTED }}>
-                    {SHELF.name} holds {MAX_BOOKS_PER_SHELF} books, the most a shelf can hold.
-                    Remove a book below, then add this one.
+                    {shelfName || "This shelf"} holds {MAX_BOOKS_PER_SHELF} books, the most a shelf
+                    can hold. Remove a book below, then add this one.
                   </p>
                 </div>
               </div>
@@ -268,7 +323,12 @@ export default function Screen() {
                   <DataForm
                     fields={[
                       { key: "title", label: "Title", required: true, placeholder: "The Years" },
-                      { key: "author", label: "Author", required: true, placeholder: "Annie Ernaux" },
+                      {
+                        key: "author",
+                        label: "Author",
+                        required: true,
+                        placeholder: "Annie Ernaux",
+                      },
                     ]}
                     submitLabel="Add to shelf"
                     successMessage="Added to this shelf."
@@ -324,8 +384,14 @@ export default function Screen() {
           <ul className="mt-4 space-y-2" aria-label="Loading the books on this shelf">
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className="animate-pulse px-7 py-6" style={pillStyle}>
-                <div className="h-[15px] w-1/3" style={{ backgroundColor: "rgba(23,23,23,0.10)", borderRadius: 99 }} />
-                <div className="mt-3 h-[13px] w-1/5" style={{ backgroundColor: "rgba(23,23,23,0.07)", borderRadius: 99 }} />
+                <div
+                  className="h-[15px] w-1/3"
+                  style={{ backgroundColor: "rgba(23,23,23,0.10)", borderRadius: 99 }}
+                />
+                <div
+                  className="mt-3 h-[13px] w-1/5"
+                  style={{ backgroundColor: "rgba(23,23,23,0.07)", borderRadius: 99 }}
+                />
               </li>
             ))}
           </ul>
@@ -336,7 +402,7 @@ export default function Screen() {
               <div>
                 <h3 className="text-[16px] font-semibold">The shelf did not load</h3>
                 <p className="mt-2 max-w-md text-[15px]" style={{ color: MUTED }}>
-                  The server did not answer when we asked for the books on {SHELF.name}. Nothing was
+                  The server did not answer when we asked for the books on this shelf. Nothing was
                   lost. Try again, or come back in a moment.
                 </p>
                 <Button
@@ -353,7 +419,9 @@ export default function Screen() {
           <div className="mt-4 px-7 py-8" style={panelStyle}>
             <Empty
               title="No books on this shelf yet"
-              description={"Add the first book with its title and author and it will sit here, newest first."}
+              description={
+                "Add the first book with its title and author and it will sit here, newest first."
+              }
               action={
                 <Button
                   onClick={() => setPanelOpen(true)}
@@ -371,7 +439,7 @@ export default function Screen() {
               title="Nothing matches that"
               description={
                 "No book on " +
-                SHELF.name +
+                (shelfName || "this shelf") +
                 " matches your search and filter. Try another word, or show all books again."
               }
               action={
@@ -407,7 +475,7 @@ export default function Screen() {
                       className="mt-1 text-[15px]"
                       style={{ color: MUTED, fontVariantNumeric: "tabular-nums" }}
                     >
-                      by {b.author}. Added {b.created_at}.
+                      by {b.author}
                     </p>
                   </div>
 
@@ -416,7 +484,12 @@ export default function Screen() {
                     style={
                       b.is_read
                         ? { backgroundColor: FG, color: BG, borderRadius: 99 }
-                        : { backgroundColor: "transparent", color: MUTED, border: "1px solid " + LINE, borderRadius: 99 }
+                        : {
+                            backgroundColor: "transparent",
+                            color: MUTED,
+                            border: "1px solid " + LINE,
+                            borderRadius: 99,
+                          }
                     }
                   >
                     {b.is_read ? <Check size={13} aria-hidden="true" /> : null}
@@ -428,9 +501,7 @@ export default function Screen() {
                     <span className="sr-only">{b.title}</span>
                     <Switch
                       checked={b.is_read}
-                      onChange={(e) =>
-                        setRead(b, e && e.target ? e.target.checked : !b.is_read)
-                      }
+                      onChange={(e) => setRead(b, e && e.target ? e.target.checked : !b.is_read)}
                     />
                   </label>
 
@@ -450,7 +521,11 @@ export default function Screen() {
                     role="group"
                     aria-label={"Confirm deleting " + b.title}
                     className="bre-panel mt-4 flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                    style={{ backgroundColor: GLASS_SOFT, border: "1px solid " + LINE, borderRadius: 50 }}
+                    style={{
+                      backgroundColor: GLASS_SOFT,
+                      border: "1px solid " + LINE,
+                      borderRadius: 50,
+                    }}
                   >
                     <p className="text-[15px]">
                       Delete {b.title} from this shelf? It cannot be brought back.
@@ -486,9 +561,12 @@ export default function Screen() {
               <Separator className="opacity-0" />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <p className="text-[13px]" style={{ color: MUTED, fontVariantNumeric: "tabular-nums" }}>
+              <p
+                className="text-[13px]"
+                style={{ color: MUTED, fontVariantNumeric: "tabular-nums" }}
+              >
                 {visible.length === books.length
-                  ? "Showing the " + books.length + " newest. " + OLDER.count + " older books are also on this shelf."
+                  ? books.length + (books.length === 1 ? " book" : " books") + " on this shelf."
                   : visible.length + " of " + books.length + " shown."}
               </p>
               <Button
