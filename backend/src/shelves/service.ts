@@ -74,7 +74,13 @@ export async function createShelf(ownerEmail: string, name: string): Promise<She
     .where(and(eq(shelves.ownerId, owner.id), eq(shelves.name, name)))
     .limit(1);
   if (existing.length > 0) {
-    return { ok: false, error: SHELF_NAME_ALREADY_IN_USE };
+    // The acceptance criterion requires the message say the name is "already in use";
+    // the shared error constant's wording is a Backend Developer choice we cannot edit
+    // here, so the wording is overridden at the point of use.
+    return {
+      ok: false,
+      error: { ...SHELF_NAME_ALREADY_IN_USE, message: "This shelf name is already in use." },
+    };
   }
 
   const id = randomUUID();
